@@ -9,8 +9,8 @@ public struct TemperatureRule: AlertRule {
         TemperatureRule(threshold: threshold, duration: 5 * 60) { temperature in
             BatteryAlert(
                 kind: .warm,
-                title: "电池温度偏高",
-                message: "电池已达到 \(temperature.formattedDegrees)，请移到通风处，并减轻负载。"
+                title: String(localized: "Battery is warm"),
+                message: String(localized: "The battery has reached \(DisplayFormat.celsius(temperature)). Move to a cooler spot and lighten the load.")
             )
         }
     }
@@ -19,8 +19,8 @@ public struct TemperatureRule: AlertRule {
         TemperatureRule(threshold: threshold, duration: 60) { temperature in
             BatteryAlert(
                 kind: .overheated,
-                title: "电池过热",
-                message: "电池已达到 \(temperature.formattedDegrees)，请立即降温，方便的话先拔掉电源。"
+                title: String(localized: "Battery is overheating"),
+                message: String(localized: "The battery has reached \(DisplayFormat.celsius(temperature)). Cool it down now, and unplug it if you can.")
             )
         }
     }
@@ -36,8 +36,4 @@ public struct TemperatureRule: AlertRule {
         guard condition.update(isTrue: isHot, at: reading.date) else { return nil }
         return alert(reading.temperatureCelsius)
     }
-}
-
-private extension Double {
-    var formattedDegrees: String { String(format: "%.1f°C", self) }
 }
