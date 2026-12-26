@@ -2,8 +2,6 @@ import Foundation
 
 /// Runs every rule and decides which alerts are worth interrupting the person for.
 public struct AlertMonitor {
-    private static let cooldown: TimeInterval = 2 * 3600
-
     private var rules: [any AlertRule]
     private var lastDelivered: [BatteryAlert.Kind: Date] = [:]
     private var snoozedUntil: Date?
@@ -39,8 +37,15 @@ public struct AlertMonitor {
 
     private mutating func deliver(_ alert: BatteryAlert, at date: Date) -> Bool {
         if let snoozedUntil, date < snoozedUntil { return false }
-        if let last = lastDelivered[alert.kind], date.timeIntervalSince(last) < Self.cooldown { return false }
+        if let last = lastDelivered[alert.kind], date.timeIntervalSince(last) < alert.kind.cooldown { return false }
         lastDelivered[alert.kind] = date
         return true
+    }
+}
+
+private extension BatteryAlert.Kind {
+    /// Ageing cannot be undone in an afternoon, so it is worth at most one reminder a week.
+    var cooldown: TimeInterval {
+        self == .fastAging ? 7 * 24 * 3600 : 2 * 3600
     }
 }
