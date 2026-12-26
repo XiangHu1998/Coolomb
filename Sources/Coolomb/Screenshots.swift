@@ -30,7 +30,7 @@ enum Screenshots {
             try save(StatusView(model: .demo(alert: hot.last)), "alert-\(name)", appearance, folder)
             for metric in [HistoryMetric.charge, .health] {
                 let chart = HistoryView(history: model.history, settings: model.settings, metric: metric)
-                try save(chart.padding(18).frame(width: 320), "\(metric)-\(name)", appearance, folder)
+                try save(chart.padding(14).frame(width: 336), "\(metric)-\(name)", appearance, folder)
             }
             try save(SettingsView(model: model), "settings-\(name)", appearance, folder)
         }
