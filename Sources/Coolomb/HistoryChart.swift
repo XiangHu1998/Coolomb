@@ -65,18 +65,20 @@ struct HistoryChart: View {
             if let hovered {
                 RuleMark(x: .value("Time", hovered.date))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .foregroundStyle(.primary.opacity(0.25))
+                    .foregroundStyle(Color.primary.opacity(0.25))
             }
         }
         .chartYScale(domain: series.domain)
+        // Keeps the last point clear of the axis labels.
+        .chartXScale(range: .plotDimension(endPadding: 8))
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+            AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) { _ in
                 AxisValueLabel(format: axisDateFormat).font(.caption2)
             }
         }
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
-                AxisGridLine().foregroundStyle(.primary.opacity(0.08))
+                AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
                 AxisValueLabel {
                     if let number = value.as(Double.self) { Text(axisLabel(number)) }
                 }
@@ -114,7 +116,8 @@ struct HistoryChart: View {
                     series: .value("Segment", "reference")
                 )
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                .foregroundStyle(.primary.opacity(0.5))
+                // Inside a chart, plain `.primary` means the accent colour.
+                .foregroundStyle(Color.primary.opacity(0.5))
             }
         }
     }
@@ -135,7 +138,8 @@ struct HistoryChart: View {
     private var highest: Double { series.points.map(\.value).max() ?? 0 }
 
     private var axisDateFormat: Date.FormatStyle {
-        if series.metric == .health { return .dateTime.month(.abbreviated).day() }
+        // Digits only: "12月20日" does not fit at the end of the axis.
+        if series.metric == .health { return .dateTime.month(.defaultDigits).day() }
         return series.range == .day ? .dateTime.hour() : .dateTime.weekday(.abbreviated)
     }
 
