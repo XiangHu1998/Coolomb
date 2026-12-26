@@ -18,7 +18,8 @@ func reading(
         isCharging: charging,
         temperatureCelsius: temperature,
         cycleCount: 100,
-        healthPercent: 95,
+        capacityMilliampHours: 5700,
+        designCapacityMilliampHours: 6000,
         powerWatts: power
     )
 }

@@ -16,6 +16,9 @@ final class BatteryModel {
     private(set) var reading: BatteryReading?
     private(set) var systemHealth: SystemHealthReport?
     private(set) var history = BatteryHistory()
+    private(set) var chargeLimit: ChargeLimitState?
+    private(set) var chargeLimitError: String?
+    private(set) var isChangingChargeLimit = false
     private(set) var latestAlert: BatteryAlert?
     private(set) var errorMessage: String?
     private(set) var snoozedUntil: Date?
@@ -31,6 +34,7 @@ final class BatteryModel {
     @ObservationIgnored private let reader: any BatteryReader
     @ObservationIgnored private let store: FileHistoryStore
     @ObservationIgnored private let notifier: AlertNotifier
+    @ObservationIgnored private let systemChargeLimit = SystemChargeLimit()
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var monitor: AlertMonitor
     @ObservationIgnored private var systemHealthLoadedAt: Date?
@@ -73,7 +77,8 @@ final class BatteryModel {
 
     var menuBarText: String {
         guard let reading else { return "--" }
-        return DisplayFormat.number(reading.temperatureCelsius) + "°"
+        return DisplayFormat.percent(Double(reading.chargePercent))
+            + "  " + DisplayFormat.celsius(reading.temperatureCelsius, fractionDigits: 0)
     }
 
     func snoozeUntilTomorrow() {
@@ -82,6 +87,27 @@ final class BatteryModel {
         save(monitor.memory, forKey: Self.memoryKey)
         snoozedUntil = tomorrow
         latestAlert = nil
+    }
+
+    func setChargeLimit(_ limit: Int) {
+        guard limit != chargeLimit?.current, !isChangingChargeLimit else { return }
+        isChangingChargeLimit = true
+        Task {
+            do {
+                chargeLimit = try await systemChargeLimit.set(limit)
+                chargeLimitError = nil
+            } catch {
+                chargeLimit = try? await systemChargeLimit.load()
+                chargeLimitError = error.localizedDescription
+            }
+            isChangingChargeLimit = false
+        }
+    }
+
+    /// The limit can also change in System Settings, so it is read again whenever the window opens.
+    func refreshChargeLimit() async {
+        guard !isChangingChargeLimit, let state = try? await systemChargeLimit.load(), !isChangingChargeLimit else { return }
+        chargeLimit = state
     }
 
     func dismissAlert() {
@@ -96,6 +122,7 @@ final class BatteryModel {
             errorMessage = String(localized: "Could not read the history: \(error.localizedDescription)")
         }
         notifier.requestPermission()
+        Task { await refreshChargeLimit() }
         Task {
             while true {
                 refresh()
@@ -151,6 +178,7 @@ final class BatteryModel {
         model.reading = readings.last
         model.systemHealth = SystemHealthReport(maximumCapacityPercent: 91, condition: "Good")
         model.latestAlert = alert
+        model.chargeLimit = ChargeLimitState(options: [80, 85, 90, 95, 100], current: 80)
         return model
     }
     #endif

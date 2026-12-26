@@ -54,7 +54,7 @@ public struct FullForTooLongRule: AlertRule {
         return BatteryAlert(
             kind: .fullForTooLong,
             title: String(localized: "Full for too long"),
-            message: String(localized: "Plugged in at full charge for over \(DisplayFormat.number(hours)) hours. Set the charge limit to \(DisplayFormat.percent(Self.suggestedLimit)) in Battery settings.")
+            message: String(localized: "Plugged in at full charge for over \(DisplayFormat.number(hours)) hours. A charge limit of \(DisplayFormat.percent(Self.suggestedLimit)) is easier on the battery.")
         )
     }
 }

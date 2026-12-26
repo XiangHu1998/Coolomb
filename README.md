@@ -2,7 +2,8 @@
 
 A macOS menu bar app that helps you slow down battery ageing.
 
-- Shows charge, temperature, power, cycle count and maximum capacity
+- Shows charge and temperature in the menu bar; capacity in mAh, power and cycle count one click away
+- Changes the charge limit built into macOS, without opening System Settings
 - Warns you when the battery runs hot, drains fast or loses health too quickly
 - Reminds you when the charge is low, or when the Mac has been full and plugged in for hours
 - Charts temperature, charge and health. Everything stays on your Mac
@@ -11,7 +12,7 @@ Coolomb follows your system language: English, Simplified Chinese, Traditional C
 
 ## Requirements
 
-A Mac with Apple silicon and macOS 14 or later. Building needs Xcode. The charge limit built into macOS needs macOS 26.4 or later.
+A Mac with Apple silicon and macOS 14 or later. Building needs Xcode. The charge limit needs macOS 26.4 or later. Apple offers no public interface for it, so Coolomb uses a private one that a macOS update could break; it then links to Battery settings instead.
 
 ## Build
 

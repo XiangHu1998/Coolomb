@@ -23,7 +23,14 @@ final class CoolombSystemTests: XCTestCase {
         XCTAssertEqual(reading.powerWatts, -8.33, accuracy: 0.01)
         XCTAssertEqual(reading.chargePercent, 100)
         XCTAssertEqual(reading.cycleCount, 196)
+        XCTAssertEqual(reading.capacityMilliampHours, 5231)
+        XCTAssertEqual(reading.designCapacityMilliampHours, 6249)
         XCTAssertFalse(reading.isPluggedIn)
+    }
+
+    func testChargeLimitAlwaysOffersNoLimitAndTheCurrentValue() {
+        let state = ChargeLimitState(options: [90, 80], current: 85)
+        XCTAssertEqual(state.options, [80, 85, 90, 100])
     }
 
     func testMissingValueIsNamed() {

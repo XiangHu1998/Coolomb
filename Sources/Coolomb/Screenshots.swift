@@ -30,7 +30,7 @@ enum Screenshots {
             try save(StatusView(model: .demo(alert: hot.last)), "alert-\(name)", appearance, folder)
             for metric in [HistoryMetric.charge, .health] {
                 let chart = HistoryView(history: model.history, settings: model.settings, metric: metric)
-                try save(chart.padding(18).frame(width: 360), "\(metric)-\(name)", appearance, folder)
+                try save(chart.padding(18).frame(width: 320), "\(metric)-\(name)", appearance, folder)
             }
             try save(SettingsView(model: model), "settings-\(name)", appearance, folder)
         }
@@ -74,7 +74,8 @@ enum DemoData {
                 isCharging: isCharging,
                 temperatureCelsius: 30 + wobble + (isCharging ? 2.2 : 0),
                 cycleCount: 210 - Int(hoursAgo / 48),
-                healthPercent: 90.4 + hoursAgo / 24 * 0.03 + sin(hoursAgo) * 0.15,
+                capacityMilliampHours: Int(6000 * (0.904 + hoursAgo / 24 * 0.0003 + sin(hoursAgo) * 0.0015)),
+                designCapacityMilliampHours: 6000,
                 powerWatts: isCharging ? 42.5 : -11.8
             )
         }
@@ -87,7 +88,8 @@ private extension BatteryReading {
             date: Date(timeIntervalSinceReferenceDate: Double(minute) * 60),
             chargePercent: chargePercent, isPluggedIn: isPluggedIn, isCharging: isCharging,
             temperatureCelsius: celsius, cycleCount: cycleCount,
-            healthPercent: healthPercent, powerWatts: powerWatts
+            capacityMilliampHours: capacityMilliampHours,
+            designCapacityMilliampHours: designCapacityMilliampHours, powerWatts: powerWatts
         )
     }
 }
