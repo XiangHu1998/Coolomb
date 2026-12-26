@@ -1,50 +1,51 @@
-import Charts
 import CoolombCore
 import SwiftUI
 
 struct HistoryView: View {
-    private enum Metric: String, CaseIterable {
-        case temperature = "温度"
-        case charge = "电量"
-        case health = "健康度"
-    }
-
     let history: BatteryHistory
-    @State private var metric = Metric.temperature
+    let settings: AlertSettings
+
+    @State private var metric: HistoryMetric
+    @State private var range = HistoryRange.day
+
+    init(history: BatteryHistory, settings: AlertSettings, metric: HistoryMetric = .temperature) {
+        self.history = history
+        self.settings = settings
+        _metric = State(initialValue: metric)
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Picker("曲线", selection: $metric) {
-                ForEach(Metric.allCases, id: \.self) { Text($0.rawValue) }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Picker("Chart", selection: $metric) {
+                    ForEach(HistoryMetric.allCases, id: \.self) { Text($0.name) }
+                }
+                .pickerStyle(.segmented)
+                Spacer(minLength: 12)
+                if metric != .health {
+                    Picker("Period", selection: $range) {
+                        ForEach(HistoryRange.allCases, id: \.self) { Text($0.name) }
+                    }
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                }
             }
-            .pickerStyle(.segmented)
             .labelsHidden()
 
-            if points.count < 2 {
-                Text(metric == .health ? "健康度每天记录一次，明天开始显示曲线。" : "正在收集数据，约 10 分钟后显示曲线。")
+            let series = HistorySeries(metric: metric, range: range, history: history, settings: settings, now: Date())
+            if series.points.count < 2 {
+                Text(metric == .health
+                    ? "Health is recorded once a day. The chart starts tomorrow."
+                    : "Collecting data. The chart starts in about 10 minutes.")
+                    .font(.callout)
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 110)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 176)
             } else {
-                Chart(points, id: \.date) { point in
-                    LineMark(x: .value("时间", point.date), y: .value(metric.rawValue, point.value))
-                }
-                .chartYScale(domain: .automatic(includesZero: false))
-                .frame(height: 110)
-                .accessibilityLabel("\(metric.rawValue)曲线")
+                HistoryChart(series: series)
+                    // A new series starts without the old selection.
+                    .id("\(metric)-\(range)")
             }
-            if metric == .health {
-                Text("由原始容量估算，与系统显示的最大容量略有差异。").font(.caption).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var points: [(date: Date, value: Double)] {
-        let dayAgo = Date().addingTimeInterval(-24 * 3600)
-        let recent = history.samples.filter { $0.date >= dayAgo }
-        switch metric {
-        case .temperature: return recent.map { ($0.date, $0.temperatureCelsius) }
-        case .charge: return recent.map { ($0.date, Double($0.chargePercent)) }
-        case .health: return history.healthRecords.map { ($0.date, $0.healthPercent) }
         }
     }
 }

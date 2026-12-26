@@ -1,17 +1,19 @@
 # Coolomb
 
-一个 macOS 菜单栏应用，帮你减缓电池老化。
+A macOS menu bar app that helps you slow down battery ageing.
 
-- 显示电量、温度、功率、循环次数和最大容量
-- 电池过热、掉电过快、健康度下降过快时提醒
-- 电量偏低或长时间满电插电时提醒
-- 记录温度、电量和健康度曲线，数据只保存在本机
+- Shows charge, temperature, power, cycle count and maximum capacity
+- Warns you when the battery runs hot, drains fast or loses health too quickly
+- Reminds you when the charge is low, or when the Mac has been full and plugged in for hours
+- Charts temperature, charge and health. Everything stays on your Mac
 
-## 要求
+Coolomb follows your system language: English, Simplified Chinese, Traditional Chinese or Spanish. Any other language falls back to English.
 
-Apple 芯片的 Mac，macOS 14 或更高，构建需要 Xcode。系统自带的充电上限需要 macOS 26.4 或更高。
+## Requirements
 
-## 构建
+A Mac with Apple silicon and macOS 14 or later. Building needs Xcode. The charge limit built into macOS needs macOS 26.4 or later.
+
+## Build
 
 ```bash
 swift test
@@ -19,15 +21,17 @@ swift test
 open build/Coolomb.app
 ```
 
-## 默认提醒
+`./scripts/render-screenshots.sh` draws every view with made-up data, in each language, into `build/screenshots`.
 
-| 提醒 | 条件 |
+## Default alerts
+
+| Alert | When |
 | --- | --- |
-| 温度偏高 | 35°C，持续 5 分钟 |
-| 过热 | 40°C，持续 1 分钟 |
-| 掉电过快 | 15 分钟内相当于每小时 25% 以上 |
-| 电量偏低 | 使用电池时降到 30% |
-| 长时间满电 | 插电且在 95% 以上，持续 4 小时 |
-| 健康度下降过快 | 30 天下降 2 个百分点，或比参考线低 5 个百分点 |
+| Warm | 35°C for 5 minutes |
+| Overheating | 40°C for 1 minute |
+| Fast drain | 25% an hour or more, measured over 15 minutes |
+| Low charge | 30% while on battery |
+| Full for too long | 95% or more while plugged in, for 4 hours |
+| Fast ageing | 2 points lost in 30 days, or 5 points below what the cycle count suggests |
 
-温度、掉电速度、低电量和满电时长可以在设置中修改。参考线按 1000 次循环后剩 80% 折算。健康度提醒需要至少 7 天的记录。
+You can change the temperature, drain, low charge and full charge alerts in Settings. The health comparison is a rough guide that assumes 80% after 1,000 cycles. The ageing alert needs at least 7 days of records.

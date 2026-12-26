@@ -6,78 +6,91 @@ struct StatusView: View {
     let model: BatteryModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             if let alert = model.latestAlert {
                 AlertBanner(alert: alert, dismiss: model.dismissAlert)
             }
             if let message = model.errorMessage {
-                Label(message, systemImage: "exclamationmark.circle").foregroundStyle(.red)
+                Label(message, systemImage: "exclamationmark.circle.fill")
+                    .foregroundStyle(Palette.hot)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let reading = model.reading {
-                header(reading)
-                Divider()
-                facts(reading)
-                Divider()
-                HistoryView(history: model.history)
+                cell(reading)
+                ReadingsRow(reading: reading, temperatureColor: temperatureColor(reading))
+                HistoryView(history: model.history, settings: model.settings)
             }
             Divider()
             footer
         }
-        .padding(16)
-        .frame(width: 340)
+        .padding(18)
+        .frame(width: 360)
     }
 
-    private func header(_ reading: BatteryReading) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("\(reading.chargePercent)%").font(.system(size: 34, weight: .semibold, design: .rounded))
-            VStack(alignment: .leading) {
+    private func cell(_ reading: BatteryReading) -> some View {
+        let capacity = model.systemHealth.map { Double($0.maximumCapacityPercent) } ?? reading.healthPercent
+        let expected = HealthTrend.expectedHealth(atCycle: reading.cycleCount)
+        return VStack(alignment: .leading, spacing: 8) {
+            CellView(
+                chargePercent: reading.chargePercent,
+                maximumCapacityPercent: capacity,
+                isCharging: reading.isCharging,
+                color: temperatureColor(reading)
+            )
+            HStack(alignment: .firstTextBaseline) {
                 Text(stateDescription(reading))
-                Text(String(format: "%.1f W", abs(reading.powerWatts))).foregroundStyle(.secondary)
+                Spacer()
+                Text("Maximum capacity \(DisplayFormat.percent(capacity))").fontWeight(.medium)
             }
-            Spacer()
-            Label(String(format: "%.1f°C", reading.temperatureCelsius), systemImage: "thermometer.medium")
-                .foregroundStyle(reading.temperatureCelsius >= model.settings.warmCelsius ? .red : .primary)
+            Text("About \(DisplayFormat.percent(expected)) is typical after \(DisplayFormat.number(Double(reading.cycleCount))) cycles")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .help(Text("A rough guide, based on Apple’s design target of \(DisplayFormat.percent(80)) after \(DisplayFormat.number(1000)) cycles."))
         }
-        .monospacedDigit()
     }
 
-    private func facts(_ reading: BatteryReading) -> some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-            if let health = model.systemHealth {
-                fact("最大容量", "\(health.maximumCapacityPercent)%")
-            }
-            fact("循环次数", "\(reading.cycleCount)")
-            fact("按循环估算", String(format: "约 %.0f%%", HealthTrend.expectedHealth(atCycle: reading.cycleCount)))
-                .help("按 1000 次循环后剩 80% 折算，只作参考")
-        }
-        .monospacedDigit()
+    private func temperatureColor(_ reading: BatteryReading) -> Color {
+        Palette.temperature(
+            reading.temperatureCelsius,
+            warmAt: model.settings.warmCelsius,
+            hotAt: model.settings.overheatedCelsius
+        )
     }
 
-    private func fact(_ name: String, _ value: String) -> some View {
-        GridRow {
-            Text(name).foregroundStyle(.secondary)
-            Text(value).gridColumnAlignment(.trailing).frame(maxWidth: .infinity, alignment: .trailing)
-        }
+    private func stateDescription(_ reading: BatteryReading) -> LocalizedStringKey {
+        if reading.isCharging { return "Charging" }
+        return reading.isPluggedIn ? "Plugged in, not charging" : "On battery"
     }
 
     private var footer: some View {
-        HStack {
-            Button("充电上限…", action: openBatterySettings).help("打开系统的电池设置")
-            if let until = model.snoozedUntil, until > Date() {
-                Text("提醒已暂停到明天").foregroundStyle(.secondary)
-            } else {
-                Button("今天不再提醒", action: model.snoozeUntilTomorrow)
-            }
+        HStack(spacing: 14) {
+            Button("Charge Limit…", action: openBatterySettings)
+                .help(Text("Opens Battery settings"))
             Spacer()
-            SettingsLink { Image(systemName: "gearshape") }.accessibilityLabel("设置")
-            Button { NSApplication.shared.terminate(nil) } label: { Image(systemName: "power") }
-                .accessibilityLabel("退出 Coolomb")
+            if let until = model.snoozedUntil, until > Date() {
+                Image(systemName: "bell.slash.fill")
+                    .foregroundStyle(.secondary)
+                    .help(Text("Alerts are paused until tomorrow"))
+                    .accessibilityLabel(Text("Alerts are paused until tomorrow"))
+            } else {
+                iconButton("bell", "Pause alerts until tomorrow", action: model.snoozeUntilTomorrow)
+            }
+            SettingsLink { Image(systemName: "gearshape") }
+                .buttonStyle(.borderless)
+                .help(Text("Settings"))
+                .accessibilityLabel(Text("Settings"))
+                // A menu bar app is not active, so its window would open behind the others.
+                .simultaneousGesture(TapGesture().onEnded { NSApp.activate(ignoringOtherApps: true) })
+            iconButton("power", "Quit Coolomb") { NSApp.terminate(nil) }
         }
+        .imageScale(.large)
     }
 
-    private func stateDescription(_ reading: BatteryReading) -> String {
-        if reading.isCharging { return "正在充电" }
-        return reading.isPluggedIn ? "已接电源，未充电" : "使用电池"
+    private func iconButton(_ symbol: String, _ name: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol) }
+            .buttonStyle(.borderless)
+            .help(Text(name))
+            .accessibilityLabel(Text(name))
     }
 
     private func openBatterySettings() {
@@ -86,23 +99,52 @@ struct StatusView: View {
     }
 }
 
+private struct ReadingsRow: View {
+    let reading: BatteryReading
+    let temperatureColor: Color
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            value(DisplayFormat.celsius(reading.temperatureCelsius), "Temperature", "thermometer.medium", temperatureColor)
+            value(DisplayFormat.number(abs(reading.powerWatts), fractionDigits: 1) + " W", "Power", "bolt", .secondary)
+            value(DisplayFormat.number(Double(reading.cycleCount)), "Cycles", "arrow.triangle.2.circlepath", .secondary)
+        }
+    }
+
+    private func value(_ text: String, _ name: LocalizedStringKey, _ symbol: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(text)
+                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .monospacedDigit()
+            Label { Text(name).foregroundStyle(.secondary) } icon: { Image(systemName: symbol).foregroundStyle(color) }
+                .font(.caption)
+                .labelStyle(.titleAndIcon)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct AlertBanner: View {
     let alert: BatteryAlert
     let dismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .top) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(color)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(alert.title).fontWeight(.semibold)
-                Text(alert.message).fixedSize(horizontal: false, vertical: true)
+                Text(alert.message).font(.callout).fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
+            Spacer(minLength: 0)
             Button(action: dismiss) { Image(systemName: "xmark") }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("关闭提醒")
+                .help(Text("Dismiss"))
+                .accessibilityLabel(Text("Dismiss"))
         }
-        .padding(10)
-        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        .padding(12)
+        .background(color.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
+
+    private var color: Color { alert.kind == .overheated ? Palette.hot : Palette.warm }
 }
