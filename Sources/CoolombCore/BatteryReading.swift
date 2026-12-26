@@ -8,7 +8,10 @@ public struct BatteryReading: Equatable, Sendable {
     public let isCharging: Bool
     public let temperatureCelsius: Double
     public let cycleCount: Int
-    public let healthPercent: Double
+    /// What a full charge holds now.
+    public let capacityMilliampHours: Int
+    /// What a full charge held when the battery was new.
+    public let designCapacityMilliampHours: Int
     /// Positive while charging, negative while discharging.
     public let powerWatts: Double
 
@@ -19,7 +22,8 @@ public struct BatteryReading: Equatable, Sendable {
         isCharging: Bool,
         temperatureCelsius: Double,
         cycleCount: Int,
-        healthPercent: Double,
+        capacityMilliampHours: Int,
+        designCapacityMilliampHours: Int,
         powerWatts: Double
     ) {
         self.date = date
@@ -28,8 +32,13 @@ public struct BatteryReading: Equatable, Sendable {
         self.isCharging = isCharging
         self.temperatureCelsius = temperatureCelsius
         self.cycleCount = cycleCount
-        self.healthPercent = healthPercent
+        self.capacityMilliampHours = capacityMilliampHours
+        self.designCapacityMilliampHours = designCapacityMilliampHours
         self.powerWatts = powerWatts
+    }
+
+    public var healthPercent: Double {
+        Double(capacityMilliampHours) / Double(designCapacityMilliampHours) * 100
     }
 }
 

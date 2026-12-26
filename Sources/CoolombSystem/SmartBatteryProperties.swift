@@ -27,7 +27,7 @@ struct SmartBatteryProperties {
         let volts = Double(try integer("Voltage")) / 1000
         // Stored as an unsigned number; int64Value restores the sign.
         let amperes = Double(try integer("Amperage")) / 1000
-        let designCapacity = Double(try integer("DesignCapacity"))
+        let designCapacity = Int(try integer("DesignCapacity"))
         guard designCapacity > 0 else { throw BatteryReadError.missingValue("DesignCapacity") }
         return BatteryReading(
             date: date,
@@ -36,7 +36,8 @@ struct SmartBatteryProperties {
             isCharging: try flag("IsCharging"),
             temperatureCelsius: try temperature(),
             cycleCount: Int(try integer("CycleCount")),
-            healthPercent: Double(try integer("NominalChargeCapacity")) / designCapacity * 100,
+            capacityMilliampHours: Int(try integer("NominalChargeCapacity")),
+            designCapacityMilliampHours: designCapacity,
             powerWatts: volts * amperes
         )
     }

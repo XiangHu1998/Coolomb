@@ -91,7 +91,7 @@ struct HistoryChart: View {
                     .onContinuousHover { phase in hover(phase, proxy: proxy, geometry: geometry) }
             }
         }
-        .frame(height: 124)
+        .frame(height: 104)
         .accessibilityLabel(Text("Low \(series.format(lowest)), high \(series.format(highest))"))
     }
 

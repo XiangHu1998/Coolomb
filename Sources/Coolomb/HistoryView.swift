@@ -40,7 +40,7 @@ struct HistoryView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, minHeight: 176)
+                    .frame(maxWidth: .infinity, minHeight: 156)
             } else {
                 HistoryChart(series: series)
                     // A new series starts without the old selection.

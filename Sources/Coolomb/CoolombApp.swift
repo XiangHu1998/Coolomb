@@ -19,7 +19,7 @@ struct CoolombApp: App {
                 Image(systemName: menuBarSymbol)
                 Text(model.menuBarText)
             }
-            .accessibilityLabel(Text("Coolomb, battery temperature \(model.menuBarText)"))
+            .accessibilityLabel(Text("Coolomb, battery at \(model.menuBarText)"))
         }
         .menuBarExtraStyle(.window)
 
