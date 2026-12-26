@@ -34,7 +34,7 @@ struct StatusView: View {
             }
             Spacer()
             Text(DisplayFormat.percent(Double(reading.chargePercent)))
-                .font(.system(.title, design: .rounded, weight: .semibold))
+                .font(.title.weight(.semibold))
                 .monospacedDigit()
         }
     }
@@ -129,9 +129,9 @@ private struct GroupedRows: View {
     }
 
     var body: some View {
-        VStack(spacing: 7) {
+        VStack(spacing: 5) {
             ForEach(rows.indices, id: \.self) { index in
-                if index > 0 { Divider() }
+                if index > 0 { Divider().opacity(0.6) }
                 rows[index]
             }
         }
