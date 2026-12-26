@@ -9,29 +9,54 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("温度") {
-                Stepper("偏高提醒：\(Int(model.settings.warmCelsius))°C", value: $model.settings.warmCelsius, in: 30...45)
-                Stepper("过热警告：\(Int(model.settings.overheatedCelsius))°C", value: $model.settings.overheatedCelsius, in: 35...55)
+            Section("Temperature") {
+                stepper("Warm alert", $model.settings.warmCelsius, in: 30...45, step: 1) {
+                    DisplayFormat.celsius($0, fractionDigits: 0)
+                }
+                stepper("Overheating alert", $model.settings.overheatedCelsius, in: 35...55, step: 1) {
+                    DisplayFormat.celsius($0, fractionDigits: 0)
+                }
             }
-            Section("掉电与充电") {
-                Stepper(
-                    "掉电过快：每小时 \(Int(model.settings.drainPercentPerHour))%",
-                    value: $model.settings.drainPercentPerHour, in: 10...60, step: 5
-                )
-                Stepper("低电量提醒：\(model.settings.lowChargePercent)%", value: $model.settings.lowChargePercent, in: 10...50, step: 5)
-                Stepper("满电提醒：\(Int(model.settings.fullHours)) 小时", value: $model.settings.fullHours, in: 1...12)
-                Toggle("充到 \(model.settings.chargeLimitPercent)% 时提醒拔掉电源", isOn: $model.settings.remindsToUnplugAtLimit)
+            Section("Drain and charging") {
+                stepper("Fast drain, per hour", $model.settings.drainPercentPerHour, in: 10...60, step: 5) {
+                    DisplayFormat.percent($0)
+                }
+                stepper("Low charge", $model.settings.lowChargePercent, in: 10...50, step: 5) {
+                    DisplayFormat.percent(Double($0))
+                }
+                stepper("Full and plugged in, hours", $model.settings.fullHours, in: 1...12, step: 1) {
+                    DisplayFormat.number($0)
+                }
+                Toggle(isOn: $model.settings.remindsToUnplugAtLimit) {
+                    Text("Remind me to unplug at \(DisplayFormat.percent(Double(model.settings.chargeLimitPercent)))")
+                }
             }
-            Section("通用") {
-                Toggle("登录时打开", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
+            Section("General") {
+                Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
                 if let loginError {
-                    Text(loginError).foregroundStyle(.red)
+                    Text(loginError).foregroundStyle(Palette.hot)
                 }
             }
         }
         .formStyle(.grouped)
-        .frame(width: 420)
+        .frame(width: 440)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func stepper<Value: Strideable>(
+        _ name: LocalizedStringKey,
+        _ value: Binding<Value>,
+        in range: ClosedRange<Value>,
+        step: Value.Stride,
+        format: @escaping (Value) -> String
+    ) -> some View {
+        Stepper(value: value, in: range, step: step) {
+            HStack {
+                Text(name)
+                Spacer()
+                Text(format(value.wrappedValue)).monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
     }
 
     private func setOpensAtLogin(_ isOn: Bool) {

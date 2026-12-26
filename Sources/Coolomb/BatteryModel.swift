@@ -24,13 +24,14 @@ final class BatteryModel {
         didSet {
             guard settings != oldValue else { return }
             monitor.replaceRules(settings.makeRules())
-            Self.save(settings, forKey: Self.settingsKey)
+            save(settings, forKey: Self.settingsKey)
         }
     }
 
     @ObservationIgnored private let reader: any BatteryReader
     @ObservationIgnored private let store: FileHistoryStore
     @ObservationIgnored private let notifier: AlertNotifier
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var monitor: AlertMonitor
     @ObservationIgnored private var systemHealthLoadedAt: Date?
     @ObservationIgnored private var canSaveHistory = false
@@ -45,34 +46,40 @@ final class BatteryModel {
         return model
     }
 
-    init(reader: any BatteryReader, store: FileHistoryStore, notifier: AlertNotifier) {
-        let settings = Self.saved(AlertSettings.self, forKey: Self.settingsKey) ?? AlertSettings()
-        let memory = Self.saved(AlertMemory.self, forKey: Self.memoryKey) ?? AlertMemory()
+    init(
+        reader: any BatteryReader,
+        store: FileHistoryStore,
+        notifier: AlertNotifier,
+        defaults: UserDefaults = .standard
+    ) {
+        let settings = Self.saved(AlertSettings.self, forKey: Self.settingsKey, in: defaults) ?? AlertSettings()
+        let memory = Self.saved(AlertMemory.self, forKey: Self.memoryKey, in: defaults) ?? AlertMemory()
         self.settings = settings
         self.reader = reader
         self.store = store
         self.notifier = notifier
+        self.defaults = defaults
         monitor = AlertMonitor(rules: settings.makeRules(), memory: memory)
         snoozedUntil = memory.snoozedUntil
     }
 
-    private static func saved<Value: Decodable>(_ type: Value.Type, forKey key: String) -> Value? {
-        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
+    private static func saved<Value: Decodable>(_ type: Value.Type, forKey key: String, in defaults: UserDefaults) -> Value? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
     }
 
-    private static func save(_ value: some Encodable, forKey key: String) {
-        UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key)
+    private func save(_ value: some Encodable, forKey key: String) {
+        defaults.set(try? JSONEncoder().encode(value), forKey: key)
     }
 
     var menuBarText: String {
         guard let reading else { return "--" }
-        return String(format: "%.0f°", reading.temperatureCelsius)
+        return DisplayFormat.number(reading.temperatureCelsius) + "°"
     }
 
     func snoozeUntilTomorrow() {
         let tomorrow = Calendar.current.startOfDay(for: Date()).addingTimeInterval(24 * 3600)
         monitor.snooze(until: tomorrow)
-        Self.save(monitor.memory, forKey: Self.memoryKey)
+        save(monitor.memory, forKey: Self.memoryKey)
         snoozedUntil = tomorrow
         latestAlert = nil
     }
@@ -86,7 +93,7 @@ final class BatteryModel {
             history = try store.load()
             canSaveHistory = true
         } catch {
-            errorMessage = "无法读取历史记录：\(error.localizedDescription)"
+            errorMessage = String(localized: "Could not read the history: \(error.localizedDescription)")
         }
         notifier.requestPermission()
         Task {
@@ -112,7 +119,7 @@ final class BatteryModel {
                 notifier.deliver(alert)
             }
             if !alerts.isEmpty {
-                Self.save(monitor.memory, forKey: Self.memoryKey)
+                save(monitor.memory, forKey: Self.memoryKey)
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -127,4 +134,24 @@ final class BatteryModel {
             systemHealth = await Task.detached { try? SystemHealthReport.load() }.value
         }
     }
+
+    #if DEBUG
+    /// Made-up data for screenshots. Reads nothing from the battery and saves nothing.
+    static func demo(alert: BatteryAlert? = nil) -> BatteryModel {
+        let model = BatteryModel(
+            reader: IOKitBatteryReader(),
+            store: FileHistoryStore(file: .temporaryDirectory.appending(path: "unused.json")),
+            notifier: AlertNotifier(),
+            defaults: UserDefaults(suiteName: "coolomb-demo-\(UUID().uuidString)") ?? UserDefaults()
+        )
+        let readings = DemoData.readings(endingAt: Date())
+        for reading in readings {
+            _ = model.history.record(reading)
+        }
+        model.reading = readings.last
+        model.systemHealth = SystemHealthReport(maximumCapacityPercent: 91, condition: "Good")
+        model.latestAlert = alert
+        return model
+    }
+    #endif
 }
