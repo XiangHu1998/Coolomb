@@ -27,10 +27,12 @@ final class AlertMonitorTests: XCTestCase {
         XCTAssertEqual(kinds(monitor.process(reading(minute: 10, charge: 25))), [.lowCharge])
     }
 
-    func testHealthAlertSharesTheCooldown() {
+    func testHealthAlertIsRepeatedOnlyWeekly() {
         var monitor = AlertMonitor(rules: [])
         let aging = BatteryAlert(kind: .fastAging, title: "", message: "")
+        let week = 7.0 * 24 * 60
         XCTAssertEqual(monitor.process(reading(minute: 0), healthAlert: aging), [aging])
-        XCTAssertEqual(monitor.process(reading(minute: 1), healthAlert: aging), [])
+        XCTAssertEqual(monitor.process(reading(minute: week - 1), healthAlert: aging), [])
+        XCTAssertEqual(monitor.process(reading(minute: week), healthAlert: aging), [aging])
     }
 }
