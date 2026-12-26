@@ -32,7 +32,7 @@ struct StatusView: View {
             commands
         }
         .padding(.vertical, 12)
-        .frame(width: 320)
+        .frame(width: 336)
         .task { await model.refreshChargeLimit() }
     }
 
