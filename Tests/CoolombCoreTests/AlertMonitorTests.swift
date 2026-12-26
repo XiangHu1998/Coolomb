@@ -1,0 +1,36 @@
+import XCTest
+@testable import CoolombCore
+
+final class AlertMonitorTests: XCTestCase {
+    private func kinds(_ alerts: [BatteryAlert]) -> [BatteryAlert.Kind] { alerts.map(\.kind) }
+
+    func testSameAlertWaitsForTheCooldown() {
+        var monitor = AlertMonitor(rules: [LowChargeRule(threshold: 30)])
+        XCTAssertEqual(kinds(monitor.process(reading(minute: 0, charge: 25))), [.lowCharge])
+        XCTAssertEqual(kinds(monitor.process(reading(minute: 119, charge: 20))), [])
+        XCTAssertEqual(kinds(monitor.process(reading(minute: 120, charge: 20))), [.lowCharge])
+    }
+
+    func testOverheatingReplacesTheWarmAlert() {
+        var monitor = AlertMonitor(rules: AlertSettings().makeRules())
+        var delivered: [BatteryAlert.Kind] = []
+        for minute in 0...5 {
+            delivered += kinds(monitor.process(reading(minute: Double(minute), temperature: 42)))
+        }
+        XCTAssertEqual(delivered, [.overheated])
+    }
+
+    func testSnoozeHoldsAlertsBackUntilItEnds() {
+        var monitor = AlertMonitor(rules: [LowChargeRule(threshold: 30)])
+        monitor.snooze(until: startDate.addingTimeInterval(600))
+        XCTAssertEqual(kinds(monitor.process(reading(minute: 0, charge: 25))), [])
+        XCTAssertEqual(kinds(monitor.process(reading(minute: 10, charge: 25))), [.lowCharge])
+    }
+
+    func testHealthAlertSharesTheCooldown() {
+        var monitor = AlertMonitor(rules: [])
+        let aging = BatteryAlert(kind: .fastAging, title: "", message: "")
+        XCTAssertEqual(monitor.process(reading(minute: 0), healthAlert: aging), [aging])
+        XCTAssertEqual(monitor.process(reading(minute: 1), healthAlert: aging), [])
+    }
+}
