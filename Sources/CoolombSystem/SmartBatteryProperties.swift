@@ -8,9 +8,9 @@ public enum BatteryReadError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .noBattery: "没有找到电池。"
-        case .missingValue(let key): "系统没有提供电池数据：\(key)。"
-        case .implausibleTemperature(let value): String(format: "电池温度读数异常：%.1f°C。", value)
+        case .noBattery: String(localized: "No battery was found.")
+        case .missingValue(let key): String(localized: "macOS did not provide a battery value: \(key).")
+        case .implausibleTemperature(let value): String(localized: "The battery temperature reading looks wrong: \(DisplayFormat.celsius(value)).")
         }
     }
 }

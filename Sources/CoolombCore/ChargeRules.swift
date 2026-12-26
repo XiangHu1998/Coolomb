@@ -11,8 +11,8 @@ public struct LowChargeRule: AlertRule {
         guard !reading.isPluggedIn, reading.chargePercent <= threshold else { return nil }
         return BatteryAlert(
             kind: .lowCharge,
-            title: "该充电了",
-            message: "电量剩 \(reading.chargePercent)%，现在接上电源可以避免深度放电。"
+            title: String(localized: "Time to charge"),
+            message: String(localized: "\(DisplayFormat.percent(Double(reading.chargePercent))) left. Plugging in now avoids a deep discharge.")
         )
     }
 }
@@ -29,14 +29,15 @@ public struct ChargedEnoughRule: AlertRule {
         guard reading.isCharging, reading.chargePercent >= limit else { return nil }
         return BatteryAlert(
             kind: .chargedEnough,
-            title: "可以拔掉电源了",
-            message: "电量已到 \(reading.chargePercent)%，停在 \(limit)% 左右更有利于电池寿命。"
+            title: String(localized: "You can unplug now"),
+            message: String(localized: "Charged to \(DisplayFormat.percent(Double(reading.chargePercent))). Stopping around \(DisplayFormat.percent(Double(limit))) is easier on the battery.")
         )
     }
 }
 
 public struct FullForTooLongRule: AlertRule {
     private static let fullPercent = 95
+    private static let suggestedLimit = 80.0
 
     private let hours: Double
     private var condition: SustainedCondition
@@ -52,8 +53,8 @@ public struct FullForTooLongRule: AlertRule {
         guard condition.update(isTrue: isFull, at: reading.date) else { return nil }
         return BatteryAlert(
             kind: .fullForTooLong,
-            title: "满电时间过长",
-            message: String(format: "已经满电插着超过 %g 小时，建议在电池设置中把充电上限设为 80%%。", hours)
+            title: String(localized: "Full for too long"),
+            message: String(localized: "Plugged in at full charge for over \(DisplayFormat.number(hours)) hours. Set the charge limit to \(DisplayFormat.percent(Self.suggestedLimit)) in Battery settings.")
         )
     }
 }

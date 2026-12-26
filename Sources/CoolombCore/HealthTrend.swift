@@ -48,10 +48,10 @@ public struct HealthTrend {
 
     public var alert: BatteryAlert? {
         if let monthlyDrop, monthlyDrop >= Self.monthlyDropLimit {
-            return Self.alert(String(format: "最近 30 天健康度下降了 %.1f 个百分点。", monthlyDrop))
+            return Self.alert(String(localized: "Health fell by \(DisplayFormat.number(monthlyDrop, fractionDigits: 1)) points in the last 30 days. Heat and long periods at full charge are common causes. If it keeps falling, contact Apple."))
         }
         if let gapBelowReference, gapBelowReference >= Self.referenceGapLimit {
-            return Self.alert(String(format: "健康度比按循环次数估算的水平低 %.1f 个百分点。", gapBelowReference))
+            return Self.alert(String(localized: "Health is \(DisplayFormat.number(gapBelowReference, fractionDigits: 1)) points lower than expected for its cycle count. Heat and long periods at full charge are common causes. If it keeps falling, contact Apple."))
         }
         return nil
     }
@@ -62,11 +62,11 @@ public struct HealthTrend {
         return Self.median(recent.map(\.healthPercent))
     }
 
-    private static func alert(_ finding: String) -> BatteryAlert {
+    private static func alert(_ message: String) -> BatteryAlert {
         BatteryAlert(
             kind: .fastAging,
-            title: "健康度下降过快",
-            message: finding + "常见原因是高温和长期满电；如果持续下降，建议联系 Apple 检修。"
+            title: String(localized: "Health is dropping fast"),
+            message: message
         )
     }
 

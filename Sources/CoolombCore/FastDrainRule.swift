@@ -14,13 +14,12 @@ public struct FastDrainRule: AlertRule {
     public mutating func evaluate(_ reading: BatteryReading) -> BatteryAlert? {
         remember(reading)
         guard let rate = drainRate(), rate >= percentPerHour else { return nil }
+        let drain = DisplayFormat.percent(rate)
+        let watts = DisplayFormat.number(abs(reading.powerWatts))
         return BatteryAlert(
             kind: .fastDrain,
-            title: "掉电过快",
-            message: String(
-                format: "当前约每小时掉电 %.0f%%，功率 %.0f W。请在“活动监视器”的“能耗”中检查高耗电应用。",
-                rate, abs(reading.powerWatts)
-            )
+            title: String(localized: "Battery is draining fast"),
+            message: String(localized: "Losing about \(drain) an hour at \(watts) W. Check Energy in Activity Monitor for power-hungry apps.")
         )
     }
 
