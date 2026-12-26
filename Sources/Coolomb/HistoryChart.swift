@@ -26,7 +26,7 @@ struct HistoryChart: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             Text(hovered.map { series.format($0.value, fractionDigits: hoverDigits) } ?? rangeText)
-                .font(.system(.title2, design: .rounded, weight: .semibold))
+                .font(.title2.weight(.semibold))
         }
         .monospacedDigit()
     }
@@ -50,8 +50,8 @@ struct HistoryChart: View {
             }
         }
         .chartYScale(domain: series.domain)
-        // Keeps the last point clear of the axis labels.
-        .chartXScale(range: .plotDimension(endPadding: 8))
+        // Keeps the first bar inside the plot and the last point clear of the axis labels.
+        .chartXScale(range: .plotDimension(startPadding: series.metric == .charge ? 2 : 0, endPadding: 8))
         .chartXAxis {
             AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) { _ in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3])).foregroundStyle(Color.primary.opacity(0.15))
