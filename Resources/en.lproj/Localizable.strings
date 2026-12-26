@@ -28,7 +28,6 @@
 "Health is recorded once a day. The chart starts tomorrow." = "Health is recorded once a day. The chart starts tomorrow.";
 "Low %@, high %@" = "Low %@, high %@";
 "Dashed line: warm alert at %@" = "Dashed line: warm alert at %@";
-"Shaded: gentlest range, %@ to %@" = "Shaded: gentlest range, %@ to %@";
 "Dashed line: typical for the cycle count. Estimated from raw capacity, so it can differ slightly from the figure macOS shows." = "Dashed line: typical for the cycle count. Estimated from raw capacity, so it can differ slightly from the figure macOS shows.";
 "Quit Coolomb" = "Quit Coolomb";
 "Dismiss" = "Dismiss";
@@ -37,7 +36,6 @@
 "Drain and charging" = "Drain and charging";
 "Fast drain, per hour" = "Fast drain, per hour";
 "Low charge" = "Low charge";
-"Full and plugged in, hours" = "Full and plugged in, hours";
 "Remind me to unplug at %@" = "Remind me to unplug at %@";
 "General" = "General";
 "Open at login" = "Open at login";
@@ -62,3 +60,6 @@
 "Alerts Paused Until Tomorrow" = "Alerts Paused Until Tomorrow";
 "Coolomb Settings…" = "Coolomb Settings…";
 "Battery Settings…" = "Battery Settings…";
+"Easiest on the battery: %@ to %@" = "Easiest on the battery: %@ to %@";
+"Full and plugged in" = "Full and plugged in";
+"Range" = "Range";

@@ -39,6 +39,7 @@ final class BatteryModel {
     @ObservationIgnored private var monitor: AlertMonitor
     @ObservationIgnored private var systemHealthLoadedAt: Date?
     @ObservationIgnored private var canSaveHistory = false
+    @ObservationIgnored private var readsChargeLimit = true
 
     static func live() -> BatteryModel {
         let model = BatteryModel(
@@ -117,7 +118,7 @@ final class BatteryModel {
 
     /// The limit can also change in System Settings, so it is read again whenever the window opens.
     func refreshChargeLimit() async {
-        guard !isChangingChargeLimit, let state = try? await systemChargeLimit.load(), !isChangingChargeLimit else { return }
+        guard readsChargeLimit, !isChangingChargeLimit, let state = try? await systemChargeLimit.load(), !isChangingChargeLimit else { return }
         chargeLimit = state
     }
 
@@ -189,6 +190,7 @@ final class BatteryModel {
         model.reading = readings.last
         model.systemHealth = SystemHealthReport(maximumCapacityPercent: 91, condition: "Good")
         model.latestAlert = alert
+        model.readsChargeLimit = false
         model.chargeLimit = ChargeLimitState(options: [80, 85, 90, 95, 100], current: 80)
         return model
     }

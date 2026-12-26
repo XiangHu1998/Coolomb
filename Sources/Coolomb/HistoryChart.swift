@@ -19,50 +19,31 @@ struct HistoryChart: View {
 
     /// The hovered value, or the range when nothing is hovered. It stays above the plot, so nothing jumps.
     private var readout: some View {
-        HStack(alignment: .firstTextBaseline) {
-            if let hovered {
-                Text(series.format(hovered.value, fractionDigits: 1)).fontWeight(.semibold)
-                Text(hovered.date, format: hoverDateFormat).foregroundStyle(.secondary)
-            } else {
-                Text("Low \(series.format(lowest)), high \(series.format(highest))").foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if let hovered { Text(hovered.date, format: hoverDateFormat) } else { Text("Range") }
             }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            Text(hovered.map { series.format($0.value, fractionDigits: hoverDigits) } ?? rangeText)
+                .font(.system(.title2, design: .rounded, weight: .semibold))
         }
-        .font(.callout)
         .monospacedDigit()
+    }
+
+    private var hoverDigits: Int { series.metric == .charge ? 0 : 1 }
+
+    private var rangeText: String {
+        let low = series.format(lowest)
+        let high = series.format(highest)
+        return low == high ? low : "\(low) – \(high)"
     }
 
     private var chart: some View {
         Chart {
             guides
-            ForEach(series.points) { point in
-                AreaMark(
-                    x: .value("Time", point.date),
-                    yStart: .value("Base", series.domain.lowerBound),
-                    yEnd: .value("Value", point.value),
-                    series: .value("Segment", point.segment)
-                )
-                .interpolationMethod(.monotone)
-                .foregroundStyle(LinearGradient(
-                    colors: [series.color.opacity(0.30), series.color.opacity(0.02)],
-                    startPoint: .top, endPoint: .bottom
-                ))
-            }
-            ForEach(series.points) { point in
-                LineMark(
-                    x: .value("Time", point.date),
-                    y: .value("Value", point.value),
-                    series: .value("Segment", "values-\(point.segment)")
-                )
-                .interpolationMethod(.monotone)
-                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                .foregroundStyle(series.color)
-            }
-            if let marked = hovered ?? series.points.last {
-                PointMark(x: .value("Time", marked.date), y: .value("Value", marked.value))
-                    .symbolSize(44)
-                    .foregroundStyle(series.color)
-            }
-            if let hovered {
+            if series.metric == .charge { bars } else { line }
+            if let hovered, series.metric != .charge {
                 RuleMark(x: .value("Time", hovered.date))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .foregroundStyle(Color.primary.opacity(0.25))
@@ -73,11 +54,12 @@ struct HistoryChart: View {
         .chartXScale(range: .plotDimension(endPadding: 8))
         .chartXAxis {
             AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) { _ in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3])).foregroundStyle(Color.primary.opacity(0.15))
                 AxisValueLabel(format: axisDateFormat).font(.caption2)
             }
         }
         .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
+            AxisMarks(position: .trailing, values: series.axisValues) { value in
                 AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
                 AxisValueLabel {
                     if let number = value.as(Double.self) { Text(axisLabel(number)) }
@@ -96,19 +78,53 @@ struct HistoryChart: View {
     }
 
     @ChartContentBuilder
+    private var bars: some ChartContent {
+        ForEach(series.points) { point in
+            BarMark(x: .value("Time", point.date), y: .value("Value", point.value), width: .fixed(3.5))
+                .cornerRadius(1.5)
+                .foregroundStyle(series.color.opacity(hovered == nil || hovered?.date == point.date ? 1 : 0.35))
+        }
+    }
+
+    @ChartContentBuilder
+    private var line: some ChartContent {
+        ForEach(series.points) { point in
+            AreaMark(
+                x: .value("Time", point.date),
+                yStart: .value("Base", series.domain.lowerBound),
+                yEnd: .value("Value", point.value),
+                series: .value("Segment", point.segment)
+            )
+            .interpolationMethod(.monotone)
+            .foregroundStyle(LinearGradient(
+                colors: [series.color.opacity(0.28), series.color.opacity(0.02)],
+                startPoint: .top, endPoint: .bottom
+            ))
+        }
+        ForEach(series.points) { point in
+            LineMark(
+                x: .value("Time", point.date),
+                y: .value("Value", point.value),
+                series: .value("Segment", "values-\(point.segment)")
+            )
+            .interpolationMethod(.monotone)
+            .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            .foregroundStyle(series.color)
+        }
+        if let marked = hovered ?? series.points.last {
+            PointMark(x: .value("Time", marked.date), y: .value("Value", marked.value))
+                .symbolSize(44)
+                .foregroundStyle(series.color)
+        }
+    }
+
+    @ChartContentBuilder
     private var guides: some ChartContent {
-        switch series.metric {
-        case .temperature:
+        if series.metric == .temperature {
             RuleMark(y: .value("Warm", series.settings.warmCelsius))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 .foregroundStyle(Palette.warm)
-        case .charge:
-            RectangleMark(
-                yStart: .value("From", series.settings.lowChargePercent),
-                yEnd: .value("To", series.settings.chargeLimitPercent)
-            )
-            .foregroundStyle(Palette.cool.opacity(0.10))
-        case .health:
+        } else if series.metric == .health {
             ForEach(series.reference) { point in
                 LineMark(
                     x: .value("Time", point.date),
@@ -127,7 +143,7 @@ struct HistoryChart: View {
         case .temperature:
             "Dashed line: warm alert at \(series.format(series.settings.warmCelsius))"
         case .charge:
-            "Shaded: gentlest range, \(DisplayFormat.percent(Double(series.settings.lowChargePercent))) to \(DisplayFormat.percent(Double(series.settings.chargeLimitPercent)))"
+            "Easiest on the battery: \(DisplayFormat.percent(Double(series.settings.lowChargePercent))) to \(DisplayFormat.percent(Double(series.settings.chargeLimitPercent)))"
         case .health:
             "Dashed line: typical for the cycle count. Estimated from raw capacity, so it can differ slightly from the figure macOS shows."
         }
