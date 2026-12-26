@@ -6,6 +6,11 @@ public struct SystemHealthReport: Equatable, Sendable {
     public let maximumCapacityPercent: Int
     public let condition: String
 
+    public init(maximumCapacityPercent: Int, condition: String) {
+        self.maximumCapacityPercent = maximumCapacityPercent
+        self.condition = condition
+    }
+
     /// Starts `system_profiler`, which takes about a second: call it off the main actor.
     public static func load() throws -> SystemHealthReport {
         let process = Process()
