@@ -11,6 +11,7 @@ final class BatteryModel {
     private static let interval: Duration = .seconds(60)
     private static let systemHealthLifetime: TimeInterval = 12 * 3600
     private static let settingsKey = "alertSettings"
+    private static let memoryKey = "alertMemory"
 
     private(set) var reading: BatteryReading?
     private(set) var systemHealth: SystemHealthReport?
@@ -23,7 +24,7 @@ final class BatteryModel {
         didSet {
             guard settings != oldValue else { return }
             monitor.replaceRules(settings.makeRules())
-            UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: Self.settingsKey)
+            Self.save(settings, forKey: Self.settingsKey)
         }
     }
 
@@ -45,14 +46,22 @@ final class BatteryModel {
     }
 
     init(reader: any BatteryReader, store: FileHistoryStore, notifier: AlertNotifier) {
-        let saved = UserDefaults.standard.data(forKey: Self.settingsKey)
-            .flatMap { try? JSONDecoder().decode(AlertSettings.self, from: $0) }
-        let settings = saved ?? AlertSettings()
+        let settings = Self.saved(AlertSettings.self, forKey: Self.settingsKey) ?? AlertSettings()
+        let memory = Self.saved(AlertMemory.self, forKey: Self.memoryKey) ?? AlertMemory()
         self.settings = settings
         self.reader = reader
         self.store = store
         self.notifier = notifier
-        monitor = AlertMonitor(rules: settings.makeRules())
+        monitor = AlertMonitor(rules: settings.makeRules(), memory: memory)
+        snoozedUntil = memory.snoozedUntil
+    }
+
+    private static func saved<Value: Decodable>(_ type: Value.Type, forKey key: String) -> Value? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
+    }
+
+    private static func save(_ value: some Encodable, forKey key: String) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key)
     }
 
     var menuBarText: String {
@@ -63,6 +72,7 @@ final class BatteryModel {
     func snoozeUntilTomorrow() {
         let tomorrow = Calendar.current.startOfDay(for: Date()).addingTimeInterval(24 * 3600)
         monitor.snooze(until: tomorrow)
+        Self.save(monitor.memory, forKey: Self.memoryKey)
         snoozedUntil = tomorrow
         latestAlert = nil
     }
@@ -96,9 +106,13 @@ final class BatteryModel {
                 try store.save(history)
             }
             let healthAlert = HealthTrend(records: history.healthRecords).alert
-            for alert in monitor.process(reading, healthAlert: healthAlert) {
+            let alerts = monitor.process(reading, healthAlert: healthAlert)
+            for alert in alerts {
                 latestAlert = alert
                 notifier.deliver(alert)
+            }
+            if !alerts.isEmpty {
+                Self.save(monitor.memory, forKey: Self.memoryKey)
             }
         } catch {
             errorMessage = error.localizedDescription

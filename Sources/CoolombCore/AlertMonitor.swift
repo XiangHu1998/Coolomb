@@ -1,13 +1,21 @@
 import Foundation
 
+/// What must outlive a restart, so that quitting the app does not bring alerts back early.
+public struct AlertMemory: Equatable, Codable, Sendable {
+    public fileprivate(set) var lastDelivered: [String: Date] = [:]
+    public fileprivate(set) var snoozedUntil: Date?
+
+    public init() {}
+}
+
 /// Runs every rule and decides which alerts are worth interrupting the person for.
 public struct AlertMonitor {
     private var rules: [any AlertRule]
-    private var lastDelivered: [BatteryAlert.Kind: Date] = [:]
-    private var snoozedUntil: Date?
+    public private(set) var memory: AlertMemory
 
-    public init(rules: [any AlertRule]) {
+    public init(rules: [any AlertRule], memory: AlertMemory = AlertMemory()) {
         self.rules = rules
+        self.memory = memory
     }
 
     public mutating func replaceRules(_ rules: [any AlertRule]) {
@@ -15,7 +23,7 @@ public struct AlertMonitor {
     }
 
     public mutating func snooze(until date: Date) {
-        snoozedUntil = date
+        memory.snoozedUntil = date
     }
 
     public mutating func process(_ reading: BatteryReading, healthAlert: BatteryAlert? = nil) -> [BatteryAlert] {
@@ -36,9 +44,9 @@ public struct AlertMonitor {
     }
 
     private mutating func deliver(_ alert: BatteryAlert, at date: Date) -> Bool {
-        if let snoozedUntil, date < snoozedUntil { return false }
-        if let last = lastDelivered[alert.kind], date.timeIntervalSince(last) < alert.kind.cooldown { return false }
-        lastDelivered[alert.kind] = date
+        if let snoozedUntil = memory.snoozedUntil, date < snoozedUntil { return false }
+        if let last = memory.lastDelivered[alert.kind.rawValue], date.timeIntervalSince(last) < alert.kind.cooldown { return false }
+        memory.lastDelivered[alert.kind.rawValue] = date
         return true
     }
 }

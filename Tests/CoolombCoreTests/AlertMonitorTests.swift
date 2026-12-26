@@ -35,4 +35,18 @@ final class AlertMonitorTests: XCTestCase {
         XCTAssertEqual(monitor.process(reading(minute: week - 1), healthAlert: aging), [])
         XCTAssertEqual(monitor.process(reading(minute: week), healthAlert: aging), [aging])
     }
+
+    func testCooldownAndSnoozeSurviveARestart() throws {
+        var monitor = AlertMonitor(rules: [LowChargeRule(threshold: 30)])
+        _ = monitor.process(reading(minute: 0, charge: 25))
+        monitor.snooze(until: startDate.addingTimeInterval(150 * 60))
+
+        let saved = try JSONEncoder().encode(monitor.memory)
+        let memory = try JSONDecoder().decode(AlertMemory.self, from: saved)
+        var restarted = AlertMonitor(rules: [LowChargeRule(threshold: 30)], memory: memory)
+
+        XCTAssertEqual(kinds(restarted.process(reading(minute: 60, charge: 25))), [])
+        XCTAssertEqual(kinds(restarted.process(reading(minute: 130, charge: 25))), [])
+        XCTAssertEqual(kinds(restarted.process(reading(minute: 150, charge: 25))), [.lowCharge])
+    }
 }
