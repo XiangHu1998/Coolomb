@@ -1,14 +1,23 @@
 import SwiftUI
 
-/// The cell takes the colour of its temperature: cool teal, warm amber, hot red.
+/// System colours, so the app follows light, dark and increased contrast like the rest of macOS.
 enum Palette {
-    static let cool = Color(red: 0.09, green: 0.60, blue: 0.68)
-    static let warm = Color(red: 0.91, green: 0.58, blue: 0.13)
-    static let hot = Color(red: 0.84, green: 0.27, blue: 0.21)
-    static let health = Color(red: 0.36, green: 0.42, blue: 0.80)
+    static let charge = Color.green
+    static let health = Color.indigo
+    static let warm = Color.orange
+    static let hot = Color.red
 
     static func temperature(_ celsius: Double, warmAt: Double, hotAt: Double) -> Color {
         if celsius >= hotAt { return hot }
-        return celsius >= warmAt ? warm : cool
+        return celsius >= warmAt ? warm : .blue
+    }
+}
+
+extension View {
+    /// The inset group used in System Settings and Control Centre.
+    func grouped(tint: Color = .primary, opacity: Double = 0.05) -> some View {
+        padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(tint.opacity(opacity), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

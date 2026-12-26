@@ -23,6 +23,9 @@ enum HistoryRange: CaseIterable {
         }
     }
 
+    /// Charge is drawn as about 48 bars, whatever the range.
+    var barInterval: TimeInterval { duration / 48 }
+
     var duration: TimeInterval {
         switch self {
         case .day: 24 * 3600
@@ -61,7 +64,7 @@ struct HistorySeries {
             points = Self.segmented(samples.map { ($0.date, $0.temperatureCelsius) })
             reference = []
         case .charge:
-            points = Self.segmented(samples.map { ($0.date, Double($0.chargePercent)) })
+            points = Self.bars(samples, every: range.barInterval)
             reference = []
         case .health:
             points = history.healthRecords.map { Point(date: $0.date, value: $0.healthPercent, segment: 0) }
@@ -77,7 +80,7 @@ struct HistorySeries {
             Palette.temperature(
                 points.last?.value ?? 0, warmAt: settings.warmCelsius, hotAt: settings.overheatedCelsius
             )
-        case .charge: Palette.cool
+        case .charge: Palette.charge
         case .health: Palette.health
         }
     }
@@ -93,6 +96,17 @@ struct HistorySeries {
         }
     }
 
+    /// Round steps, except for charge: there the axis marks the recommended range.
+    var axisValues: [Double] {
+        if metric == .charge {
+            return [0, Double(settings.lowChargePercent), Double(settings.chargeLimitPercent), 100]
+        }
+        let span = domain.upperBound - domain.lowerBound
+        let step = [1.0, 2, 5, 10, 20].first { span / $0 <= 4 } ?? 25
+        let first = (domain.lowerBound / step).rounded(.up) * step
+        return Array(stride(from: first, through: domain.upperBound, by: step))
+    }
+
     func format(_ value: Double, fractionDigits: Int = 0) -> String {
         metric == .temperature
             ? DisplayFormat.celsius(value, fractionDigits: fractionDigits)
@@ -101,6 +115,16 @@ struct HistorySeries {
 
     func point(nearest date: Date) -> Point? {
         points.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
+    }
+
+    /// The last charge in each slot. Slots the Mac slept through stay empty.
+    private static func bars(_ samples: [BatterySample], every interval: TimeInterval) -> [Point] {
+        let slots = Dictionary(grouping: samples) { ($0.date.timeIntervalSinceReferenceDate / interval).rounded(.down) }
+        return slots.keys.sorted().compactMap { slot in
+            guard let last = slots[slot]?.last else { return nil }
+            let middle = Date(timeIntervalSinceReferenceDate: (slot + 0.5) * interval)
+            return Point(date: middle, value: Double(last.chargePercent), segment: 0)
+        }
     }
 
     private static func segmented(_ values: [(Date, Double)]) -> [Point] {

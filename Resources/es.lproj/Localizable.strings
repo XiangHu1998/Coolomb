@@ -28,7 +28,6 @@
 "Health is recorded once a day. The chart starts tomorrow." = "La salud se registra una vez al día. El gráfico empieza mañana.";
 "Low %@, high %@" = "Mín. %@, máx. %@";
 "Dashed line: warm alert at %@" = "Línea discontinua: aviso de calor a %@";
-"Shaded: gentlest range, %@ to %@" = "Zona sombreada: el rango que más cuida la batería, del %@ al %@";
 "Dashed line: typical for the cycle count. Estimated from raw capacity, so it can differ slightly from the figure macOS shows." = "Línea discontinua: lo normal para esos ciclos. Se calcula con la capacidad real, así que puede variar un poco respecto a macOS.";
 "Quit Coolomb" = "Salir de Coolomb";
 "Dismiss" = "Descartar";
@@ -37,7 +36,6 @@
 "Drain and charging" = "Consumo y carga";
 "Fast drain, per hour" = "Consumo rápido, por hora";
 "Low charge" = "Carga baja";
-"Full and plugged in, hours" = "Carga completa y enchufado, horas";
 "Remind me to unplug at %@" = "Avisar para desconectar al %@";
 "General" = "General";
 "Open at login" = "Abrir al iniciar sesión";
@@ -62,3 +60,6 @@
 "Alerts Paused Until Tomorrow" = "Avisos en pausa hasta mañana";
 "Coolomb Settings…" = "Ajustes de Coolomb…";
 "Battery Settings…" = "Ajustes de Batería…";
+"Easiest on the battery: %@ to %@" = "Lo que más cuida la batería: del %@ al %@";
+"Full and plugged in" = "Carga completa y enchufado";
+"Range" = "Rango";

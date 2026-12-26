@@ -28,7 +28,6 @@
 "Health is recorded once a day. The chart starts tomorrow." = "健康度每天記錄一次，明天開始顯示曲線。";
 "Low %@, high %@" = "最低 %@，最高 %@";
 "Dashed line: warm alert at %@" = "虛線：%@ 時提醒溫度偏高";
-"Shaded: gentlest range, %@ to %@" = "陰影：最護電池的範圍，%@ 到 %@";
 "Dashed line: typical for the cycle count. Estimated from raw capacity, so it can differ slightly from the figure macOS shows." = "虛線：該循環次數下的一般水準。曲線按原始容量估算，與系統顯示的數值可能略有差異。";
 "Quit Coolomb" = "結束 Coolomb";
 "Dismiss" = "關閉提醒";
@@ -37,7 +36,6 @@
 "Drain and charging" = "耗電與充電";
 "Fast drain, per hour" = "耗電過快（每小時）";
 "Low charge" = "低電量提醒";
-"Full and plugged in, hours" = "滿電插電時長（小時）";
 "Remind me to unplug at %@" = "充到 %@ 時提醒拔掉電源";
 "General" = "一般";
 "Open at login" = "登入時打開";
@@ -62,3 +60,6 @@
 "Alerts Paused Until Tomorrow" = "提醒已暫停到明天";
 "Coolomb Settings…" = "Coolomb 設定…";
 "Battery Settings…" = "電池設定…";
+"Easiest on the battery: %@ to %@" = "最護電池的範圍：%@ 到 %@";
+"Full and plugged in" = "滿電插電時長";
+"Range" = "範圍";
