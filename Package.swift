@@ -10,7 +10,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "CoolombCore"),
-        .target(name: "CoolombSystem", dependencies: ["CoolombCore"]),
+        .target(name: "PowerUIBridge"),
+        .target(name: "CoolombSystem", dependencies: ["CoolombCore", "PowerUIBridge"]),
         .executableTarget(name: "Coolomb", dependencies: ["CoolombCore", "CoolombSystem"]),
         .testTarget(name: "CoolombCoreTests", dependencies: ["CoolombCore"]),
         .testTarget(name: "CoolombSystemTests", dependencies: ["CoolombSystem"])
