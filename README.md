@@ -2,7 +2,7 @@
 
 A macOS menu bar app that helps you slow down battery ageing.
 
-- Shows charge and temperature in the menu bar; capacity in mAh, power and cycle count one click away
+- Shows the battery temperature in the menu bar; charge, capacity in mAh, power and cycle count one click away
 - Changes the charge limit built into macOS, without opening System Settings
 - Warns you when the battery runs hot, drains fast or loses health too quickly
 - Reminds you when the charge is low, or when the Mac has been full and plugged in for hours

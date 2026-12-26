@@ -42,7 +42,7 @@
 "General" = "通用";
 "Open at login" = "登录时打开";
 "Plugged in at full charge for over %@ hours. A charge limit of %@ is easier on the battery." = "已经满电插着超过 %@ 小时，把充电上限设为 %@ 更有利于电池寿命。";
-"Coolomb, battery at %@" = "Coolomb，电池 %@";
+"Coolomb, battery temperature %@" = "Coolomb，电池温度 %@";
 "Battery" = "电池";
 "Power source: battery" = "电源：电池";
 "Power source: power adapter" = "电源：电源适配器";

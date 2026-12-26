@@ -42,7 +42,7 @@
 "General" = "General";
 "Open at login" = "Open at login";
 "Plugged in at full charge for over %@ hours. A charge limit of %@ is easier on the battery." = "Plugged in at full charge for over %@ hours. A charge limit of %@ is easier on the battery.";
-"Coolomb, battery at %@" = "Coolomb, battery at %@";
+"Coolomb, battery temperature %@" = "Coolomb, battery temperature %@";
 "Battery" = "Battery";
 "Power source: battery" = "Power source: battery";
 "Power source: power adapter" = "Power source: power adapter";

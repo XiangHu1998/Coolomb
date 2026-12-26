@@ -77,8 +77,19 @@ final class BatteryModel {
 
     var menuBarText: String {
         guard let reading else { return "--" }
-        return DisplayFormat.percent(Double(reading.chargePercent))
-            + "  " + DisplayFormat.celsius(reading.temperatureCelsius, fractionDigits: 0)
+        return DisplayFormat.celsius(reading.temperatureCelsius, fractionDigits: 0)
+    }
+
+    enum MenuBarState {
+        case normal, alert, warm, overheated
+    }
+
+    var menuBarState: MenuBarState {
+        if let temperature = reading?.temperatureCelsius {
+            if temperature >= settings.overheatedCelsius { return .overheated }
+            if temperature >= settings.warmCelsius { return .warm }
+        }
+        return latestAlert == nil ? .normal : .alert
     }
 
     func snoozeUntilTomorrow() {
