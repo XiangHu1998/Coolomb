@@ -59,6 +59,15 @@ final class AlertMonitorTests: XCTestCase {
         XCTAssertEqual(delivered, [.warm])
     }
 
+    func testAnAlertStaysActiveWhileItWaitsForTheCooldown() {
+        var monitor = AlertMonitor(rules: [LowChargeRule(threshold: 30)])
+        _ = monitor.process(reading(minute: 0, charge: 25))
+        XCTAssertEqual(monitor.process(reading(minute: 60, charge: 25)), [])
+        XCTAssertEqual(monitor.active, [.lowCharge])
+        _ = monitor.process(reading(minute: 61, charge: 60))
+        XCTAssertEqual(monitor.active, [])
+    }
+
     func testMutedAlertsAreNotDelivered() {
         var monitor = AlertMonitor(rules: [LowChargeRule(threshold: 30)])
         XCTAssertEqual(kinds(monitor.process(reading(minute: 0, charge: 25), muted: [.lowCharge])), [])
