@@ -37,7 +37,7 @@ public struct ChargedEnoughRule: AlertRule {
 
 public struct FullForTooLongRule: AlertRule {
     /// Above every limit that is easy on the battery, and low enough to notice a Mac held at 90%.
-    private static let highPercent = 85
+    public static let highPercent = 85
     private static let suggestedLimit = 80.0
 
     private let hours: Double

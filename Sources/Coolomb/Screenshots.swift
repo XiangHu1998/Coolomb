@@ -40,7 +40,7 @@ enum Screenshots {
                 try save(StatusView(model: .demo(reading: reading)), "\(reading.powerState)-\(name)", appearance, folder)
             }
             try save(IconSheet(), "icons-\(name)", appearance, folder)
-            try save(SettingsView(model: model), "settings-\(name)", appearance, folder)
+            try save(AlertsView(model: model), "alert-settings-\(name)", appearance, folder)
         }
     }
 

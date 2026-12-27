@@ -1,0 +1,147 @@
+import CoolombCore
+import ServiceManagement
+import SwiftUI
+
+/// Every alert Coolomb can send, and when. Laid out like a page of System Settings.
+struct AlertsView: View {
+    @Bindable var model: BatteryModel
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginError: String?
+
+    private var settings: AlertSettings { model.settings }
+
+    var body: some View {
+        Form {
+            Section {
+                menu("Warm alert", "When the battery stays at \(celsius(settings.warmCelsius)) or more for 5 minutes.",
+                     "thermometer.medium", .orange, $model.settings.warmCelsius,
+                     Array(stride(from: 30, to: settings.overheatedCelsius, by: 1)), format: celsius)
+                menu("Heat alert", "When the battery stays at \(celsius(settings.overheatedCelsius)) or more for 1 minute.",
+                     "flame.fill", .red, $model.settings.overheatedCelsius,
+                     Array(stride(from: settings.warmCelsius + 1, through: 55, by: 1)), format: celsius)
+                Toggle(isOn: $model.settings.warnsAboutHeatAtHighCharge) {
+                    AlertLabel(
+                        "Warm and highly charged alert",
+                        "When the battery is above \(percent(WearReport.highChargePercent)) and at \(celsius(WearReport.warmCelsius)) or more for 30 minutes.",
+                        "thermometer.sun.fill", .orange
+                    )
+                }
+            } header: {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Coolomb sends you a notification when any of these happens.")
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                    Text("Temperature alerts")
+                }
+            }
+            Section {
+                menu("Fast drain alert", "When the battery loses \(DisplayFormat.percent(settings.drainPercentPerHour)) or more an hour.",
+                     "gauge.with.needle.fill", .purple, $model.settings.drainPercentPerHour,
+                     Array(stride(from: 10, through: 60, by: 5))) { DisplayFormat.percent($0) }
+                menu("Low charge alert", "When the charge falls to \(percent(settings.lowChargePercent)) on battery.",
+                     "battery.25percent", .red, $model.settings.lowChargePercent,
+                     Array(stride(from: 10, through: 50, by: 5)), format: percent)
+                menu("High charge alert", "When the Mac stays plugged in above \(percent(FullForTooLongRule.highPercent)) for \(hours(settings.fullHours)).",
+                     "clock.fill", .blue, $model.settings.fullHours,
+                     Array(stride(from: 1, through: 12, by: 1)), format: hours)
+                Toggle(isOn: $model.settings.remindsToUnplugAtLimit) {
+                    AlertLabel(
+                        "Unplug alert", "When charging reaches \(percent(settings.chargeLimitPercent)).",
+                        "powerplug.fill", .green
+                    )
+                }
+            } header: {
+                Text("Charge alerts")
+            } footer: {
+                Text("Coolomb also alerts you when health drops fast, and sends a report once a week.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Section("General") {
+                Toggle(isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin)) {
+                    AlertLabel("Open at login", nil, "arrow.right.circle.fill", .gray)
+                }
+                if let loginError {
+                    Text(loginError).foregroundStyle(Palette.hot)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 460)
+        .fixedSize(horizontal: false, vertical: true)
+        .navigationTitle("Coolomb Alerts")
+    }
+
+    private func celsius(_ value: Double) -> String { DisplayFormat.celsius(value, fractionDigits: 0) }
+
+    private func percent(_ value: Int) -> String { DisplayFormat.percent(Double(value)) }
+
+    private func hours(_ value: Double) -> String {
+        Duration.seconds(value * 3600).formatted(.units(allowed: [.hours], width: .wide))
+    }
+
+    private func menu<Value: Hashable>(
+        _ name: LocalizedStringKey,
+        _ detail: LocalizedStringKey,
+        _ symbol: String,
+        _ color: Color,
+        _ value: Binding<Value>,
+        _ options: [Value],
+        format: @escaping (Value) -> String
+    ) -> some View {
+        Picker(selection: value) {
+            ForEach(options, id: \.self) { Text(format($0)) }
+        } label: {
+            AlertLabel(name, detail, symbol, color)
+        }
+    }
+
+    private func setOpensAtLogin(_ isOn: Bool) {
+        do {
+            if isOn {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            loginError = nil
+        } catch {
+            loginError = error.localizedDescription
+        }
+        opensAtLogin = SMAppService.mainApp.status == .enabled
+    }
+}
+
+/// A white symbol on a coloured tile, then the name and when it applies.
+private struct AlertLabel: View {
+    let name: LocalizedStringKey
+    let detail: LocalizedStringKey?
+    let symbol: String
+    let color: Color
+
+    init(_ name: LocalizedStringKey, _ detail: LocalizedStringKey?, _ symbol: String, _ color: Color) {
+        self.name = name
+        self.detail = detail
+        self.symbol = symbol
+        self.color = color
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(color.gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                if let detail {
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
