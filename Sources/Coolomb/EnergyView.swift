@@ -54,7 +54,7 @@ private struct EnergyRow: View {
         if let appPath = consumer.appPath {
             Image(nsImage: NSWorkspace.shared.icon(forFile: appPath)).resizable()
         } else {
-            Image(systemName: consumer.canQuit ? "terminal" : "gearshape").foregroundStyle(.secondary)
+            GlyphView(glyph: consumer.canQuit ? .process : .system, size: 18).foregroundStyle(.secondary)
         }
     }
 

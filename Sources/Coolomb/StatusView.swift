@@ -236,8 +236,8 @@ private struct AlertGroup: View {
     let dismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(color)
+        HStack(alignment: .top, spacing: 8) {
+            GlyphView(glyph: Glyph(alert.kind), size: 20).foregroundStyle(color)
             VStack(alignment: .leading, spacing: 2) {
                 Text(alert.title).fontWeight(.semibold)
                 Text(alert.message)

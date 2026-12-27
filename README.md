@@ -27,7 +27,7 @@ open build/Coolomb.app
 
 `./scripts/render-screenshots.sh` draws every view with made-up data, in each language, into `build/screenshots`.
 
-The icons are original. The menu bar battery is drawn in `BatteryIcon.swift`; `Resources/AppIcon.icns` is rendered from `design/AppIcon.svg`.
+The icons are original. The menu bar battery is drawn in `BatteryIcon.swift`; the symbols in the windows are SVG files in `Resources/Glyphs`; `Resources/AppIcon.icns` is rendered from `design/AppIcon.svg`.
 
 ## Default alerts
 

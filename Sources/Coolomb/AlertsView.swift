@@ -14,40 +14,46 @@ struct AlertsView: View {
         Form {
             Section {
                 menu("Warm alert", "When the battery stays at \(celsius(settings.warmCelsius)) or more for 5 minutes.",
-                     "thermometer.medium", .orange, $model.settings.warmCelsius,
+                     .warm, .orange, $model.settings.warmCelsius,
                      Array(stride(from: 30, to: settings.overheatedCelsius, by: 1)), format: celsius)
                 menu("Heat alert", "When the battery stays at \(celsius(settings.overheatedCelsius)) or more for 1 minute.",
-                     "flame.fill", .red, $model.settings.overheatedCelsius,
+                     .heat, .red, $model.settings.overheatedCelsius,
                      Array(stride(from: settings.warmCelsius + 1, through: 55, by: 1)), format: celsius)
                 Toggle(isOn: $model.settings.warnsAboutHeatAtHighCharge) {
                     AlertLabel(
                         "Warm and highly charged alert",
                         "When the battery is above \(percent(WearReport.highChargePercent)) and at \(celsius(WearReport.warmCelsius)) or more for 30 minutes.",
-                        "thermometer.sun.fill", .orange
+                        .warmCharged, .orange
                     )
                 }
             } header: {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Coolomb sends you a notification when any of these happens.")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 10) {
+                        Image(nsImage: NSApp.applicationIconImage)
+                            .resizable()
+                            .frame(width: 44, height: 44)
+                            .accessibilityHidden(true)
+                        Text("Coolomb sends you a notification when any of these happens.")
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
                     Text("Temperature alerts")
                 }
             }
             Section {
                 menu("Fast drain alert", "When the battery loses \(DisplayFormat.percent(settings.drainPercentPerHour)) or more an hour.",
-                     "gauge.with.needle.fill", .purple, $model.settings.drainPercentPerHour,
+                     .fastDrain, .purple, $model.settings.drainPercentPerHour,
                      Array(stride(from: 10, through: 60, by: 5))) { DisplayFormat.percent($0) }
                 menu("Low charge alert", "When the charge falls to \(percent(settings.lowChargePercent)) on battery.",
-                     "battery.25percent", .red, $model.settings.lowChargePercent,
+                     .lowCharge, .red, $model.settings.lowChargePercent,
                      Array(stride(from: 10, through: 50, by: 5)), format: percent)
                 menu("High charge alert", "When the Mac stays plugged in above \(percent(FullForTooLongRule.highPercent)) for \(hours(settings.fullHours)).",
-                     "clock.fill", .blue, $model.settings.fullHours,
+                     .highCharge, .blue, $model.settings.fullHours,
                      Array(stride(from: 1, through: 12, by: 1)), format: hours)
                 Toggle(isOn: $model.settings.remindsToUnplugAtLimit) {
                     AlertLabel(
                         "Unplug alert", "When charging reaches \(percent(settings.chargeLimitPercent)).",
-                        "powerplug.fill", .green
+                        .unplug, .green
                     )
                 }
             } header: {
@@ -59,7 +65,7 @@ struct AlertsView: View {
             }
             Section("General") {
                 Toggle(isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin)) {
-                    AlertLabel("Open at login", nil, "arrow.right.circle.fill", .gray)
+                    AlertLabel("Open at login", nil, .login, .gray)
                 }
                 if let loginError {
                     Text(loginError).foregroundStyle(Palette.hot)
@@ -83,7 +89,7 @@ struct AlertsView: View {
     private func menu<Value: Hashable>(
         _ name: LocalizedStringKey,
         _ detail: LocalizedStringKey,
-        _ symbol: String,
+        _ glyph: Glyph,
         _ color: Color,
         _ value: Binding<Value>,
         _ options: [Value],
@@ -92,7 +98,7 @@ struct AlertsView: View {
         Picker(selection: value) {
             ForEach(options, id: \.self) { Text(format($0)) }
         } label: {
-            AlertLabel(name, detail, symbol, color)
+            AlertLabel(name, detail, glyph, color)
         }
     }
 
@@ -111,28 +117,26 @@ struct AlertsView: View {
     }
 }
 
-/// A white symbol on a coloured tile, then the name and when it applies.
+/// A white glyph on a coloured tile, then the name and when it applies.
 private struct AlertLabel: View {
     let name: LocalizedStringKey
     let detail: LocalizedStringKey?
-    let symbol: String
+    let glyph: Glyph
     let color: Color
 
-    init(_ name: LocalizedStringKey, _ detail: LocalizedStringKey?, _ symbol: String, _ color: Color) {
+    init(_ name: LocalizedStringKey, _ detail: LocalizedStringKey?, _ glyph: Glyph, _ color: Color) {
         self.name = name
         self.detail = detail
-        self.symbol = symbol
+        self.glyph = glyph
         self.color = color
     }
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 12, weight: .medium))
+            GlyphView(glyph: glyph, size: 17)
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
                 .background(color.gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                 if let detail {
