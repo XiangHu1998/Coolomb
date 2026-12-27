@@ -3,7 +3,7 @@ import CoolombSystem
 import Foundation
 import Observation
 
-/// Reads the battery once a minute and shares the result with the views.
+/// Reads the battery once a minute, and at once when the power source changes, and shares the result with the views.
 @MainActor
 @Observable
 final class BatteryModel {
@@ -40,6 +40,8 @@ final class BatteryModel {
     @ObservationIgnored private var systemHealthLoadedAt: Date?
     @ObservationIgnored private var canSaveHistory = false
     @ObservationIgnored private var readsChargeLimit = true
+    @ObservationIgnored private var powerSourceObserver: PowerSourceObserver?
+    @ObservationIgnored private var followUp: Task<Void, Never>?
 
     static func live() -> BatteryModel {
         let model = BatteryModel(
@@ -134,12 +136,25 @@ final class BatteryModel {
             errorMessage = String(localized: "Could not read the history: \(error.localizedDescription)")
         }
         notifier.requestPermission()
+        powerSourceObserver = PowerSourceObserver { [weak self] in
+            MainActor.assumeIsolated { self?.powerSourceChanged() }
+        }
         Task { await refreshChargeLimit() }
         Task {
             while true {
                 refresh()
                 try? await Task.sleep(for: Self.interval)
             }
+        }
+    }
+
+    /// The battery reports that it is charging a few seconds after the adapter is connected, so look twice.
+    private func powerSourceChanged() {
+        refresh()
+        followUp?.cancel()
+        followUp = Task {
+            guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+            refresh()
         }
     }
 
@@ -176,7 +191,7 @@ final class BatteryModel {
 
     #if DEBUG
     /// Made-up data for screenshots. Reads nothing from the battery and saves nothing.
-    static func demo(alert: BatteryAlert? = nil) -> BatteryModel {
+    static func demo(alert: BatteryAlert? = nil, reading: BatteryReading? = nil) -> BatteryModel {
         let model = BatteryModel(
             reader: IOKitBatteryReader(),
             store: FileHistoryStore(file: .temporaryDirectory.appending(path: "unused.json")),
@@ -187,7 +202,7 @@ final class BatteryModel {
         for reading in readings {
             _ = model.history.record(reading)
         }
-        model.reading = readings.last
+        model.reading = reading ?? readings.last
         model.systemHealth = SystemHealthReport(maximumCapacityPercent: 91, condition: "Good")
         model.latestAlert = alert
         model.readsChargeLimit = false

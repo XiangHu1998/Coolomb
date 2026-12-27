@@ -42,9 +42,9 @@
 "Plugged in at full charge for over %@ hours. A charge limit of %@ is easier on the battery." = "已经满电插着超过 %@ 小时，把充电上限设为 %@ 更有利于电池寿命。";
 "Coolomb, battery temperature %@" = "Coolomb，电池温度 %@";
 "Battery" = "电池";
-"Power source: battery" = "电源：电池";
-"Power source: power adapter" = "电源：电源适配器";
-"Power source: power adapter, charging" = "电源：电源适配器，正在充电";
+"On battery" = "使用电池供电";
+"Plugged in, not charging" = "已接电源，未在充电";
+"Charging" = "正在充电";
 "Charge Limit" = "充电上限";
 "macOS stops charging near this level. It may still charge fully now and then to keep its readings accurate." = "充电到接近此电量时停止。macOS 偶尔仍会充满，以保持电量读数准确。";
 "Set Charge Limit in Battery Settings…" = "在电池设置中修改充电上限…";

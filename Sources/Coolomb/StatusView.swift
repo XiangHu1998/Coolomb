@@ -27,21 +27,17 @@ struct StatusView: View {
     }
 
     private func title(_ reading: BatteryReading) -> some View {
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 10) {
+            BatteryIconView(reading: reading)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Battery").font(.headline)
-                Text(powerSource(reading)).font(.subheadline).foregroundStyle(.secondary)
+                Text(reading.powerState.name).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
             Text(DisplayFormat.percent(Double(reading.chargePercent)))
                 .font(.title.weight(.semibold))
                 .monospacedDigit()
         }
-    }
-
-    private func powerSource(_ reading: BatteryReading) -> LocalizedStringKey {
-        if reading.isCharging { return "Power source: power adapter, charging" }
-        return reading.isPluggedIn ? "Power source: power adapter" : "Power source: battery"
     }
 
     private func details(_ reading: BatteryReading) -> some View {
@@ -93,6 +89,16 @@ struct StatusView: View {
     private func openBatterySettings() {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") else { return }
         NSWorkspace.shared.open(url)
+    }
+}
+
+extension PowerState {
+    var name: LocalizedStringKey {
+        switch self {
+        case .onBattery: "On battery"
+        case .charging: "Charging"
+        case .pluggedIn: "Plugged in, not charging"
+        }
     }
 }
 

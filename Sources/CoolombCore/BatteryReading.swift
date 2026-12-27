@@ -37,9 +37,21 @@ public struct BatteryReading: Equatable, Sendable {
         self.powerWatts = powerWatts
     }
 
+    public var powerState: PowerState {
+        if isCharging { return .charging }
+        return isPluggedIn ? .pluggedIn : .onBattery
+    }
+
     public var healthPercent: Double {
         Double(capacityMilliampHours) / Double(designCapacityMilliampHours) * 100
     }
+}
+
+public enum PowerState: Sendable {
+    case onBattery
+    case charging
+    /// The adapter runs the Mac, but the battery takes no charge, for example at the charge limit.
+    case pluggedIn
 }
 
 public protocol BatteryReader {
