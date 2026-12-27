@@ -35,8 +35,22 @@ struct WearReportView: View {
                     .foregroundStyle(.secondary)
             }
             .monospacedDigit()
-            ProgressView(value: share).tint(color).accessibilityHidden(true)
+            bar(share: share, color: color)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The system's progress bar turns grey in an inactive window and shows a dot at zero.
+    private func bar(share: Double, color: Color) -> some View {
+        Capsule()
+            .fill(.quaternary)
+            .overlay(alignment: .leading) {
+                GeometryReader { area in
+                    Rectangle().fill(color).frame(width: area.size.width * share)
+                }
+            }
+            .clipShape(Capsule())
+            .frame(height: 6)
+            .accessibilityHidden(true)
     }
 }

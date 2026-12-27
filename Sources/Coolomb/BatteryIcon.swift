@@ -35,7 +35,7 @@ struct BatteryIcon {
         context.beginTransparencyLayer(auxiliaryInfo: nil)
         defer { context.endTransparencyLayer() }
         drawCase(in: context, color: color)
-        drawLevel(in: context, color: levelColor)
+        drawLevel(in: context, color: levelColor, badgeColor: color)
         if let badge { stamp(badge, in: context, color: color, gap: 1.2) }
         if hasAlert { stamp(Self.dot, in: context, color: color, gap: 1.2) }
     }
@@ -53,11 +53,11 @@ struct BatteryIcon {
         context.restoreGState()
     }
 
-    private func drawLevel(in context: CGContext, color: CGColor) {
+    private func drawLevel(in context: CGContext, color: CGColor, badgeColor: CGColor) {
         let full = CGRect(x: 2, y: 3, width: 20, height: 8)
         context.saveGState()
-        // Paler under a badge, so the bolt or plug stands out at menu bar size.
-        context.setAlpha(badge == nil ? 1 : 0.5)
+        // Paler under a badge of the same colour, so the bolt or plug stands out at menu bar size.
+        context.setAlpha(badge == nil || color != badgeColor ? 1 : 0.5)
         context.clip(to: CGRect(x: full.minX, y: full.minY, width: max(full.width * level, 2), height: full.height))
         context.setFillColor(color)
         context.addPath(Self.rounded(full, radius: 2.1))
@@ -87,7 +87,8 @@ struct BatteryIcon {
         }
     }
 
-    private static let dot = CGPath(ellipseIn: CGRect(x: 21, y: 0.2, width: 5, height: 5), transform: nil)
+    /// Far enough left to leave the terminal whole.
+    private static let dot = CGPath(ellipseIn: CGRect(x: 19.5, y: 0.2, width: 5, height: 5), transform: nil)
 
     private static let bolt: CGPath = {
         let path = CGMutablePath()
@@ -100,20 +101,21 @@ struct BatteryIcon {
     }()
 
     /// One outline, prongs up and cord down: overlapping shapes would show seams when cleared around.
+    /// Narrow enough that a level of 80%, the usual charge limit, still shows on its right.
     private static let plug: CGPath = {
         let path = CGMutablePath()
         path.addLines(between: [
             CGPoint(x: 11.3, y: 10), CGPoint(x: 11.3, y: 12.8), CGPoint(x: 12.7, y: 12.8), CGPoint(x: 12.7, y: 10)
         ])
-        path.addQuadCurve(to: CGPoint(x: 15.7, y: 6.9), control: CGPoint(x: 15.7, y: 10))
+        path.addQuadCurve(to: CGPoint(x: 15, y: 6.9), control: CGPoint(x: 15, y: 10))
         for point in [
-            CGPoint(x: 15.7, y: 4.4), CGPoint(x: 14.1, y: 4.4), CGPoint(x: 14.1, y: 1.4), CGPoint(x: 12.8, y: 1.4),
+            CGPoint(x: 15, y: 4.4), CGPoint(x: 14.1, y: 4.4), CGPoint(x: 14.1, y: 1.4), CGPoint(x: 12.8, y: 1.4),
             CGPoint(x: 12.8, y: 4.4), CGPoint(x: 11.2, y: 4.4), CGPoint(x: 11.2, y: 1.4), CGPoint(x: 9.9, y: 1.4),
-            CGPoint(x: 9.9, y: 4.4), CGPoint(x: 8.3, y: 4.4), CGPoint(x: 8.3, y: 6.9)
+            CGPoint(x: 9.9, y: 4.4), CGPoint(x: 9, y: 4.4), CGPoint(x: 9, y: 6.9)
         ] {
             path.addLine(to: point)
         }
-        path.addQuadCurve(to: CGPoint(x: 11.3, y: 10), control: CGPoint(x: 8.3, y: 10))
+        path.addQuadCurve(to: CGPoint(x: 11.3, y: 10), control: CGPoint(x: 9, y: 10))
         path.closeSubpath()
         return path
     }()

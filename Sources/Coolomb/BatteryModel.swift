@@ -118,8 +118,10 @@ final class BatteryModel {
 
     func setChargeLimit(_ limit: Int) {
         guard limit != chargeLimit?.current, !isChangingChargeLimit else { return }
-        fullCharge = nil
-        applyChargeLimit(limit)
+        // Forgotten only once the new limit holds: if macOS refuses, the old one still comes back.
+        applyChargeLimit(limit) { [weak self] current in
+            if current == limit { self?.fullCharge = nil }
+        }
     }
 
     func chargeToFullOnce() {
