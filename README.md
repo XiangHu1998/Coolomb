@@ -2,7 +2,7 @@
 
 A macOS menu bar app that helps you slow down battery ageing.
 
-- Shows the battery temperature in the menu bar; charge, capacity in mAh, power and cycle count one click away
+- Shows the battery temperature in the menu bar, with a bolt while charging and a plug when plugged in without charging; charge, capacity in mAh, power and cycle count one click away
 - Changes the charge limit built into macOS, without opening System Settings
 - Warns you when the battery runs hot, drains fast or loses health too quickly
 - Reminds you when the charge is low, or when the Mac has been full and plugged in for hours
@@ -23,6 +23,8 @@ open build/Coolomb.app
 ```
 
 `./scripts/render-screenshots.sh` draws every view with made-up data, in each language, into `build/screenshots`.
+
+The icons are original. The menu bar battery is drawn in `BatteryIcon.swift`; `Resources/AppIcon.icns` is rendered from `design/AppIcon.svg`.
 
 ## Default alerts
 

@@ -42,9 +42,9 @@
 "Plugged in at full charge for over %@ hours. A charge limit of %@ is easier on the battery." = "Plugged in at full charge for over %@ hours. A charge limit of %@ is easier on the battery.";
 "Coolomb, battery temperature %@" = "Coolomb, battery temperature %@";
 "Battery" = "Battery";
-"Power source: battery" = "Power source: battery";
-"Power source: power adapter" = "Power source: power adapter";
-"Power source: power adapter, charging" = "Power source: power adapter, charging";
+"On battery" = "On battery";
+"Plugged in, not charging" = "Plugged in, not charging";
+"Charging" = "Charging";
 "Charge Limit" = "Charge Limit";
 "macOS stops charging near this level. It may still charge fully now and then to keep its readings accurate." = "macOS stops charging near this level. It may still charge fully now and then to keep its readings accurate.";
 "Set Charge Limit in Battery Settings…" = "Set Charge Limit in Battery Settings…";

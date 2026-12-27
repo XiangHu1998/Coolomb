@@ -42,9 +42,9 @@
 "Plugged in at full charge for over %@ hours. A charge limit of %@ is easier on the battery." = "Lleva más de %@ horas enchufado con la carga completa. Un límite de carga del %@ cuida mejor la batería.";
 "Coolomb, battery temperature %@" = "Coolomb, temperatura de la batería: %@";
 "Battery" = "Batería";
-"Power source: battery" = "Fuente de alimentación: batería";
-"Power source: power adapter" = "Fuente de alimentación: adaptador de corriente";
-"Power source: power adapter, charging" = "Fuente de alimentación: adaptador, cargando";
+"On battery" = "Con batería";
+"Plugged in, not charging" = "Conectado, sin cargar";
+"Charging" = "Cargando";
 "Charge Limit" = "Límite de carga";
 "macOS stops charging near this level. It may still charge fully now and then to keep its readings accurate." = "macOS deja de cargar cerca de este nivel. A veces puede cargar del todo para mantener la precisión.";
 "Set Charge Limit in Battery Settings…" = "Cambiar el límite en los ajustes de Batería…";
