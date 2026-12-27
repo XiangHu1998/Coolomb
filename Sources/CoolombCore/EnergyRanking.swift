@@ -73,10 +73,7 @@ public struct EnergyConsumer: Identifiable, Equatable, Sendable {
 }
 
 public enum EnergyRanking {
-    /// Less than this shows as zero.
-    private static let leastMilliwatts = 0.5
-
-    /// Apps and processes worth showing, the hungriest first.
+    /// Everything that used energy, the hungriest first.
     public static func consumers(from processes: [ProcessEnergy], ownPID: Int32) -> [EnergyConsumer] {
         Dictionary(grouping: processes) { appPath(of: $0.path) ?? "pid \($0.pid)" }
             .map { id, members in
@@ -90,7 +87,7 @@ public enum EnergyRanking {
                     canQuit: !members.contains { $0.pid == ownPID } && !isPartOfMacOS(path)
                 )
             }
-            .filter { $0.milliwatts >= leastMilliwatts }
+            .filter { $0.milliwatts > 0 }
             .sorted { $0.milliwatts == $1.milliwatts ? $0.id < $1.id : $0.milliwatts > $1.milliwatts }
     }
 

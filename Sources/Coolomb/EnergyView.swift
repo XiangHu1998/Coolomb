@@ -62,7 +62,7 @@ private struct EnergyRow: View {
     private var controls: some View {
         switch model.stages[consumer.id] {
         case nil:
-            Text("\(DisplayFormat.number(consumer.milliwatts)) mWh").foregroundStyle(.secondary).monospacedDigit()
+            Text("\(amount) mWh").foregroundStyle(.secondary).monospacedDigit()
             closeButton
         case .confirming:
             choice("End Process")
@@ -73,6 +73,10 @@ private struct EnergyRow: View {
             choice("Force Quit")
                 .help(Text("It is still open. Forcing it to quit loses unsaved work."))
         }
+    }
+
+    private var amount: String {
+        consumer.milliwatts < 1 ? "<" + DisplayFormat.number(1) : DisplayFormat.number(consumer.milliwatts)
     }
 
     private func choice(_ action: LocalizedStringKey) -> some View {

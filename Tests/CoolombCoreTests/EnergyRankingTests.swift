@@ -36,7 +36,7 @@ final class EnergyRankingTests: XCTestCase {
     }
 
     func testLeavesOutIdleProcesses() {
-        XCTAssertEqual(rank([process(20, 0.4, "/opt/homebrew/bin/node")]), [])
+        XCTAssertEqual(rank([process(20, 0, "/opt/homebrew/bin/node")]), [])
     }
 
     func testCompilersInsideXcodeAreNotXcode() {
