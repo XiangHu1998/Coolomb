@@ -29,10 +29,12 @@ enum Screenshots {
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             try save(StatusView(model: model), "status-\(name)", appearance, folder)
             try save(StatusView(model: .demo(alert: hot.last)), "alert-\(name)", appearance, folder)
-            for metric in [HistoryMetric.charge, .health] {
-                let chart = HistoryView(history: model.history, settings: model.settings, metric: metric)
-                try save(chart.grouped().padding(12).frame(width: 344), "\(metric)-\(name)", appearance, folder)
+            let pages: [(String, HistoryPage)] = [("charge", .chart(.charge)), ("health", .chart(.health)), ("wear", .wear)]
+            for (pageName, page) in pages {
+                let view = HistoryView(history: model.history, settings: model.settings, page: page)
+                try save(view.grouped().padding(12).frame(width: 344), "\(pageName)-\(name)", appearance, folder)
             }
+            try save(StatusView(model: .demo(isChargingToFull: true)), "full-charge-\(name)", appearance, folder)
             for reading in states {
                 try save(StatusView(model: .demo(reading: reading)), "\(reading.powerState)-\(name)", appearance, folder)
             }

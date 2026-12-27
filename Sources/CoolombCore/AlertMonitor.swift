@@ -26,7 +26,14 @@ public struct AlertMonitor {
         memory.snoozedUntil = date
     }
 
-    public mutating func process(_ reading: BatteryReading, healthAlert: BatteryAlert? = nil) -> [BatteryAlert] {
+    /// - Parameters:
+    ///   - others: alerts worked out from the history rather than from this reading.
+    ///   - muted: kinds the person has no use for right now.
+    public mutating func process(
+        _ reading: BatteryReading,
+        others: [BatteryAlert] = [],
+        muted: Set<BatteryAlert.Kind> = []
+    ) -> [BatteryAlert] {
         var alerts: [BatteryAlert] = []
         // Every rule sees every reading, even while snoozed, so its clock stays right.
         for index in rules.indices {
@@ -34,12 +41,14 @@ public struct AlertMonitor {
                 alerts.append(alert)
             }
         }
-        if let healthAlert {
-            alerts.append(healthAlert)
-        }
+        alerts += others
         if alerts.contains(where: { $0.kind == .overheated }) {
             alerts.removeAll { $0.kind == .warm }
         }
+        if alerts.contains(where: { $0.kind == .overheated || $0.kind == .warm }) {
+            alerts.removeAll { $0.kind == .highChargeHeat }
+        }
+        alerts.removeAll { muted.contains($0.kind) }
         return alerts.filter { deliver($0, at: reading.date) }
     }
 
@@ -52,8 +61,13 @@ public struct AlertMonitor {
 }
 
 private extension BatteryAlert.Kind {
-    /// Ageing cannot be undone in an afternoon, so it is worth at most one reminder a week.
     var cooldown: TimeInterval {
-        self == .fastAging ? 7 * 24 * 3600 : 2 * 3600
+        switch self {
+        // Ageing cannot be undone in an afternoon.
+        case .fastAging, .weeklyReport: 7 * 24 * 3600
+        // Slow wear, and often a choice: worth one reminder a day.
+        case .fullForTooLong, .highChargeHeat: 24 * 3600
+        case .warm, .overheated, .fastDrain, .lowCharge, .chargedEnough: 2 * 3600
+        }
     }
 }

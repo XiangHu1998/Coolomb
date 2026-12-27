@@ -9,6 +9,8 @@ public struct BatteryAlert: Equatable, Sendable {
         case lowCharge
         case chargedEnough
         case fullForTooLong
+        case highChargeHeat
+        case weeklyReport
     }
 
     public let kind: Kind

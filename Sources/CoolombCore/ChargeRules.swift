@@ -36,25 +36,26 @@ public struct ChargedEnoughRule: AlertRule {
 }
 
 public struct FullForTooLongRule: AlertRule {
-    private static let fullPercent = 95
+    /// Above every limit that is easy on the battery, and low enough to notice a Mac held at 90%.
+    private static let highPercent = 85
     private static let suggestedLimit = 80.0
 
     private let hours: Double
     private var condition: SustainedCondition
 
-    /// Time asleep counts too: a plugged-in Mac stays full overnight.
+    /// Time asleep counts too: a plugged-in Mac stays charged overnight.
     public init(hours: Double) {
         self.hours = hours
         condition = SustainedCondition(duration: hours * 3600)
     }
 
     public mutating func evaluate(_ reading: BatteryReading) -> BatteryAlert? {
-        let isFull = reading.isPluggedIn && reading.chargePercent >= Self.fullPercent
-        guard condition.update(isTrue: isFull, at: reading.date) else { return nil }
+        let isHigh = reading.isPluggedIn && reading.chargePercent > Self.highPercent
+        guard condition.update(isTrue: isHigh, at: reading.date) else { return nil }
         return BatteryAlert(
             kind: .fullForTooLong,
-            title: String(localized: "Full for too long"),
-            message: String(localized: "Plugged in at full charge for over \(DisplayFormat.number(hours)) hours. A charge limit of \(DisplayFormat.percent(Self.suggestedLimit)) is easier on the battery.")
+            title: String(localized: "Highly charged for too long"),
+            message: String(localized: "Plugged in above \(DisplayFormat.percent(Double(Self.highPercent))) for over \(DisplayFormat.number(hours)) hours. A charge limit of \(DisplayFormat.percent(Self.suggestedLimit)) is easier on the battery.")
         )
     }
 }
