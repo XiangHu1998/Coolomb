@@ -80,3 +80,15 @@
 "Above %@ charge" = "電量高於 %@";
 "Last 7 days, while the Mac was awake." = "最近 7 天，只統計 Mac 喚醒的時間。";
 "Collecting data. The report starts in about 10 minutes." = "正在收集資料，約 10 分鐘後顯示報告。";
+"Using Most Energy" = "耗電最多";
+"Energy Impact" = "能耗影響";
+"The same measure as in Activity Monitor. Higher means more battery use and more heat." = "與「活動監視器」使用同一項指標。數值越高，耗電和發熱越多。";
+"Nothing is using much energy." = "目前沒有明顯耗電的應用程式。";
+"Measuring…" = "正在測量…";
+"End Process" = "結束程序";
+"Quitting…" = "正在結束…";
+"Force Quit" = "強制結束";
+"It is still open. Forcing it to quit loses unsaved work." = "它尚未結束。強制結束會遺失未儲存的內容。";
+"Quit %@" = "結束 %@";
+"macOS needs this, so it cannot be ended here." = "macOS 需要它執行，無法在此結束。";
+"Using most energy: %@" = "耗電最多：%@";

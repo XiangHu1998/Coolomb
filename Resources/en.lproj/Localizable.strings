@@ -80,3 +80,15 @@
 "Above %@ charge" = "Above %@ charge";
 "Last 7 days, while the Mac was awake." = "Last 7 days, while the Mac was awake.";
 "Collecting data. The report starts in about 10 minutes." = "Collecting data. The report starts in about 10 minutes.";
+"Using Most Energy" = "Using Most Energy";
+"Energy Impact" = "Energy Impact";
+"The same measure as in Activity Monitor. Higher means more battery use and more heat." = "The same measure as in Activity Monitor. Higher means more battery use and more heat.";
+"Nothing is using much energy." = "Nothing is using much energy.";
+"Measuring…" = "Measuring…";
+"End Process" = "End Process";
+"Quitting…" = "Quitting…";
+"Force Quit" = "Force Quit";
+"It is still open. Forcing it to quit loses unsaved work." = "It is still open. Forcing it to quit loses unsaved work.";
+"Quit %@" = "Quit %@";
+"macOS needs this, so it cannot be ended here." = "macOS needs this, so it cannot be ended here.";
+"Using most energy: %@" = "Using most energy: %@";
