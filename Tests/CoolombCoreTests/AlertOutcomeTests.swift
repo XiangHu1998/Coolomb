@@ -3,7 +3,7 @@ import XCTest
 
 final class AlertOutcomeTests: XCTestCase {
     private func isResolved(_ kind: BatteryAlert.Kind, by reading: BatteryReading) -> Bool {
-        kind.isResolved(by: reading, deliveredAt: startDate, settings: AlertSettings())
+        kind.isResolved(by: reading, lastHeldAt: startDate, settings: AlertSettings())
     }
 
     func testHeatAlertsPassOnceTheBatteryIsClearlyCooler() {

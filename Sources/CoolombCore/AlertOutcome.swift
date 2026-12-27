@@ -6,7 +6,8 @@ public extension BatteryAlert.Kind {
     private static let fastDrainLifetime: TimeInterval = 30 * 60
 
     /// Whether the cause has passed, so the window can stop showing the alert.
-    func isResolved(by reading: BatteryReading, deliveredAt: Date, settings: AlertSettings) -> Bool {
+    /// - Parameter lastHeldAt: when the alert's rule last found its condition true.
+    func isResolved(by reading: BatteryReading, lastHeldAt: Date, settings: AlertSettings) -> Bool {
         switch self {
         case .warm, .overheated:
             reading.temperatureCelsius < settings.warmCelsius - Self.coolingMargin
@@ -14,7 +15,7 @@ public extension BatteryAlert.Kind {
             !WearReport.isHighCharge(reading.chargePercent)
                 || reading.temperatureCelsius < WearReport.warmCelsius - Self.coolingMargin
         case .fastDrain:
-            reading.isPluggedIn || reading.date.timeIntervalSince(deliveredAt) >= Self.fastDrainLifetime
+            reading.isPluggedIn || reading.date.timeIntervalSince(lastHeldAt) >= Self.fastDrainLifetime
         case .lowCharge:
             reading.isPluggedIn
         case .chargedEnough:
