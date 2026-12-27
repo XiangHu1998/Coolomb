@@ -10,7 +10,25 @@ public struct AlertSettings: Equatable, Codable, Sendable {
     public var fullHours = 4.0
     public var remindsToUnplugAtLimit = false
 
+    public var warnsAboutHeatAtHighCharge = true
+
     public init() {}
+
+    /// Values missing from settings saved by an older version keep their defaults.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func saved<Value: Decodable>(_ key: CodingKeys, or standard: Value) throws -> Value {
+            try values.decodeIfPresent(Value.self, forKey: key) ?? standard
+        }
+        warmCelsius = try saved(.warmCelsius, or: warmCelsius)
+        overheatedCelsius = try saved(.overheatedCelsius, or: overheatedCelsius)
+        drainPercentPerHour = try saved(.drainPercentPerHour, or: drainPercentPerHour)
+        lowChargePercent = try saved(.lowChargePercent, or: lowChargePercent)
+        chargeLimitPercent = try saved(.chargeLimitPercent, or: chargeLimitPercent)
+        fullHours = try saved(.fullHours, or: fullHours)
+        remindsToUnplugAtLimit = try saved(.remindsToUnplugAtLimit, or: remindsToUnplugAtLimit)
+        warnsAboutHeatAtHighCharge = try saved(.warnsAboutHeatAtHighCharge, or: warnsAboutHeatAtHighCharge)
+    }
 
     public func makeRules() -> [any AlertRule] {
         var rules: [any AlertRule] = [
@@ -22,6 +40,9 @@ public struct AlertSettings: Equatable, Codable, Sendable {
         ]
         if remindsToUnplugAtLimit {
             rules.append(ChargedEnoughRule(limit: chargeLimitPercent))
+        }
+        if warnsAboutHeatAtHighCharge {
+            rules.append(HighChargeHeatRule())
         }
         return rules
     }

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5ad1f5"/>
+      <stop offset="1" stop-color="#0a5fd8"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c9f1ff"/>
+    </linearGradient>
+    <clipPath id="cell"><rect x="372" y="312" width="280" height="432" rx="52"/></clipPath>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <!-- Apple's macOS grid: an 824 point tile, centred, with room for the shadow. -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#sky)" filter="url(#shadow)"/>
+  <rect x="444" y="214" width="136" height="50" rx="22" fill="#ffffff"/>
+  <rect x="338" y="278" width="348" height="500" rx="86" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="32"/>
+  <g clip-path="url(#cell)">
+    <path d="M372 430 C 420 388 464 388 512 420 S 604 452 652 410 V 744 H 372 Z" fill="url(#water)"/>
+  </g>
+  <path d="M540 440 L432 598 H502 L484 706 L592 548 H522 Z" fill="#0f74e0" stroke="#0f74e0" stroke-width="14" stroke-linejoin="round"/>
+</svg>

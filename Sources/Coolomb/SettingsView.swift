@@ -31,9 +31,14 @@ struct SettingsView: View {
                      Array(stride(from: 10, through: 50, by: 5))) {
                     DisplayFormat.percent(Double($0))
                 }
-                menu("Full and plugged in", "clock.fill", .blue, $model.settings.fullHours,
+                menu("High charge while plugged in", "clock.fill", .blue, $model.settings.fullHours,
                      Array(stride(from: 1, through: 12, by: 1))) {
                     Duration.seconds($0 * 3600).formatted(.units(allowed: [.hours], width: .wide))
+                }
+                Toggle(isOn: $model.settings.warnsAboutHeatAtHighCharge) {
+                    SettingLabel("thermometer.sun.fill", .orange) {
+                        Text("Warn above \(DisplayFormat.percent(Double(WearReport.highChargePercent))) charge from \(DisplayFormat.celsius(WearReport.warmCelsius, fractionDigits: 0))")
+                    }
                 }
                 Toggle(isOn: $model.settings.remindsToUnplugAtLimit) {
                     SettingLabel("powerplug.fill", .green) {

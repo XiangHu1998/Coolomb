@@ -31,9 +31,9 @@ final class AlertMonitorTests: XCTestCase {
         var monitor = AlertMonitor(rules: [])
         let aging = BatteryAlert(kind: .fastAging, title: "", message: "")
         let week = 7.0 * 24 * 60
-        XCTAssertEqual(monitor.process(reading(minute: 0), healthAlert: aging), [aging])
-        XCTAssertEqual(monitor.process(reading(minute: week - 1), healthAlert: aging), [])
-        XCTAssertEqual(monitor.process(reading(minute: week), healthAlert: aging), [aging])
+        XCTAssertEqual(monitor.process(reading(minute: 0), others: [aging]), [aging])
+        XCTAssertEqual(monitor.process(reading(minute: week - 1), others: [aging]), [])
+        XCTAssertEqual(monitor.process(reading(minute: week), others: [aging]), [aging])
     }
 
     func testCooldownAndSnoozeSurviveARestart() throws {
@@ -48,5 +48,20 @@ final class AlertMonitorTests: XCTestCase {
         XCTAssertEqual(kinds(restarted.process(reading(minute: 60, charge: 25))), [])
         XCTAssertEqual(kinds(restarted.process(reading(minute: 130, charge: 25))), [])
         XCTAssertEqual(kinds(restarted.process(reading(minute: 150, charge: 25))), [.lowCharge])
+    }
+
+    func testWarmAlertReplacesTheHighChargeOne() {
+        var monitor = AlertMonitor(rules: AlertSettings().makeRules())
+        var delivered: [BatteryAlert.Kind] = []
+        for minute in 0...40 {
+            delivered += kinds(monitor.process(reading(minute: Double(minute), charge: 85, temperature: 36)))
+        }
+        XCTAssertEqual(delivered, [.warm])
+    }
+
+    func testMutedAlertsAreNotDelivered() {
+        var monitor = AlertMonitor(rules: [LowChargeRule(threshold: 30)])
+        XCTAssertEqual(kinds(monitor.process(reading(minute: 0, charge: 25), muted: [.lowCharge])), [])
+        XCTAssertEqual(kinds(monitor.process(reading(minute: 1, charge: 25))), [.lowCharge])
     }
 }

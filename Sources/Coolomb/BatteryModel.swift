@@ -3,7 +3,7 @@ import CoolombSystem
 import Foundation
 import Observation
 
-/// Reads the battery once a minute and shares the result with the views.
+/// Reads the battery once a minute, and at once when the power source changes, and shares the result with the views.
 @MainActor
 @Observable
 final class BatteryModel {
@@ -12,6 +12,7 @@ final class BatteryModel {
     private static let systemHealthLifetime: TimeInterval = 12 * 3600
     private static let settingsKey = "alertSettings"
     private static let memoryKey = "alertMemory"
+    private static let fullChargeKey = "fullChargeOnce"
 
     private(set) var reading: BatteryReading?
     private(set) var systemHealth: SystemHealthReport?
@@ -19,6 +20,17 @@ final class BatteryModel {
     private(set) var chargeLimit: ChargeLimitState?
     private(set) var chargeLimitError: String?
     private(set) var isChangingChargeLimit = false
+    /// Set while one full charge is under way. Saved, so the old limit comes back even after a restart.
+    private(set) var fullCharge: FullChargeOnce? {
+        didSet {
+            guard fullCharge != oldValue else { return }
+            if let fullCharge {
+                save(fullCharge, forKey: Self.fullChargeKey)
+            } else {
+                defaults.removeObject(forKey: Self.fullChargeKey)
+            }
+        }
+    }
     private(set) var latestAlert: BatteryAlert?
     private(set) var errorMessage: String?
     private(set) var snoozedUntil: Date?
@@ -40,6 +52,8 @@ final class BatteryModel {
     @ObservationIgnored private var systemHealthLoadedAt: Date?
     @ObservationIgnored private var canSaveHistory = false
     @ObservationIgnored private var readsChargeLimit = true
+    @ObservationIgnored private var powerSourceObserver: PowerSourceObserver?
+    @ObservationIgnored private var followUp: Task<Void, Never>?
 
     static func live() -> BatteryModel {
         let model = BatteryModel(
@@ -66,6 +80,7 @@ final class BatteryModel {
         self.defaults = defaults
         monitor = AlertMonitor(rules: settings.makeRules(), memory: memory)
         snoozedUntil = memory.snoozedUntil
+        fullCharge = Self.saved(FullChargeOnce.self, forKey: Self.fullChargeKey, in: defaults)
     }
 
     private static func saved<Value: Decodable>(_ type: Value.Type, forKey key: String, in defaults: UserDefaults) -> Value? {
@@ -103,6 +118,43 @@ final class BatteryModel {
 
     func setChargeLimit(_ limit: Int) {
         guard limit != chargeLimit?.current, !isChangingChargeLimit else { return }
+        // Forgotten only once the new limit holds: if macOS refuses, the old one still comes back.
+        applyChargeLimit(limit) { [weak self] current in
+            if current == limit { self?.fullCharge = nil }
+        }
+    }
+
+    func chargeToFullOnce() {
+        guard let limit = chargeLimit?.current, limit < ChargeLimitState.noLimit, !isChangingChargeLimit else { return }
+        // Remembered before the change, so that quitting halfway cannot lose the old limit.
+        fullCharge = FullChargeOnce(previousLimit: limit, startedAt: Date())
+        applyChargeLimit(ChargeLimitState.noLimit) { [weak self] current in
+            if let current, current != ChargeLimitState.noLimit { self?.fullCharge = nil }
+        }
+    }
+
+    /// If macOS refuses, the full charge stays open and the next reading tries again.
+    func endFullCharge() {
+        guard let limit = fullCharge?.previousLimit, !isChangingChargeLimit else { return }
+        applyChargeLimit(limit) { [weak self] current in
+            if current == limit { self?.fullCharge = nil }
+        }
+    }
+
+    private func followFullCharge(_ reading: BatteryReading) {
+        guard var charge = fullCharge else { return }
+        let isOver = charge.isOver(after: reading)
+        fullCharge = charge
+        guard isOver else { return }
+        Task {
+            // The person may have picked another limit in System Settings; that one stays.
+            await refreshChargeLimit()
+            endFullCharge()
+        }
+    }
+
+    /// - Parameter completion: receives the limit macOS holds afterwards, if it can be read.
+    private func applyChargeLimit(_ limit: Int, completion: @escaping (Int?) -> Void = { _ in }) {
         isChangingChargeLimit = true
         Task {
             do {
@@ -113,6 +165,7 @@ final class BatteryModel {
                 chargeLimitError = error.localizedDescription
             }
             isChangingChargeLimit = false
+            completion(chargeLimit?.current)
         }
     }
 
@@ -120,6 +173,7 @@ final class BatteryModel {
     func refreshChargeLimit() async {
         guard readsChargeLimit, !isChangingChargeLimit, let state = try? await systemChargeLimit.load(), !isChangingChargeLimit else { return }
         chargeLimit = state
+        if state.current != ChargeLimitState.noLimit { fullCharge = nil }
     }
 
     func dismissAlert() {
@@ -134,12 +188,25 @@ final class BatteryModel {
             errorMessage = String(localized: "Could not read the history: \(error.localizedDescription)")
         }
         notifier.requestPermission()
+        powerSourceObserver = PowerSourceObserver { [weak self] in
+            MainActor.assumeIsolated { self?.powerSourceChanged() }
+        }
         Task { await refreshChargeLimit() }
         Task {
             while true {
                 refresh()
                 try? await Task.sleep(for: Self.interval)
             }
+        }
+    }
+
+    /// The battery reports that it is charging a few seconds after the adapter is connected, so look twice.
+    private func powerSourceChanged() {
+        refresh()
+        followUp?.cancel()
+        followUp = Task {
+            guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+            refresh()
         }
     }
 
@@ -151,10 +218,20 @@ final class BatteryModel {
             if history.record(reading), canSaveHistory {
                 try store.save(history)
             }
-            let healthAlert = HealthTrend(records: history.healthRecords).alert
-            let alerts = monitor.process(reading, healthAlert: healthAlert)
+            followFullCharge(reading)
+            let others = [
+                HealthTrend(records: history.healthRecords).alert,
+                WearReport(samples: history.samples, endingAt: reading.date)?.summary
+            ]
+            let alerts = monitor.process(
+                reading,
+                others: others.compactMap { $0 },
+                // Someone who asked for a full charge knows that it is high.
+                muted: fullCharge == nil ? [] : [.highChargeHeat, .chargedEnough]
+            )
             for alert in alerts {
-                latestAlert = alert
+                // The weekly report is news, not a warning: it has its own page in the window.
+                if alert.kind != .weeklyReport { latestAlert = alert }
                 notifier.deliver(alert)
             }
             if !alerts.isEmpty {
@@ -176,7 +253,7 @@ final class BatteryModel {
 
     #if DEBUG
     /// Made-up data for screenshots. Reads nothing from the battery and saves nothing.
-    static func demo(alert: BatteryAlert? = nil) -> BatteryModel {
+    static func demo(alert: BatteryAlert? = nil, reading: BatteryReading? = nil, isChargingToFull: Bool = false) -> BatteryModel {
         let model = BatteryModel(
             reader: IOKitBatteryReader(),
             store: FileHistoryStore(file: .temporaryDirectory.appending(path: "unused.json")),
@@ -187,11 +264,12 @@ final class BatteryModel {
         for reading in readings {
             _ = model.history.record(reading)
         }
-        model.reading = readings.last
+        model.reading = reading ?? readings.last
         model.systemHealth = SystemHealthReport(maximumCapacityPercent: 91, condition: "Good")
         model.latestAlert = alert
         model.readsChargeLimit = false
-        model.chargeLimit = ChargeLimitState(options: [80, 85, 90, 95, 100], current: 80)
+        model.chargeLimit = ChargeLimitState(options: [80, 85, 90, 95, 100], current: isChargingToFull ? 100 : 80)
+        model.fullCharge = isChargingToFull ? FullChargeOnce(previousLimit: 80, startedAt: Date()) : nil
         return model
     }
     #endif
