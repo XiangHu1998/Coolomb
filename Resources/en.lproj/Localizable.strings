@@ -50,7 +50,6 @@
 "About %@ is typical after %@ cycles." = "About %@ is typical after %@ cycles.";
 "Pause Alerts Until Tomorrow" = "Pause Alerts Until Tomorrow";
 "Alerts Paused Until Tomorrow" = "Alerts Paused Until Tomorrow";
-"Battery Settings…" = "Battery Settings…";
 "Easiest on the battery: %@ to %@" = "Easiest on the battery: %@ to %@";
 "Range" = "Range";
 "Your battery's week" = "Your battery's week";
@@ -91,7 +90,7 @@
 "Temperature alerts" = "Temperature alerts";
 "Charge alerts" = "Charge alerts";
 "Coolomb Alerts" = "Coolomb Alerts";
-"Alerts…" = "Alerts…";
+"Settings…" = "Settings…";
 "Coolomb sends you a notification when any of these happens." = "Coolomb sends you a notification when any of these happens.";
 "Coolomb also alerts you when health drops fast, and sends a report once a week." = "Coolomb also alerts you when health drops fast, and sends a report once a week.";
 "When the battery stays at %@ or more for 5 minutes." = "When the battery stays at %@ or more for 5 minutes.";

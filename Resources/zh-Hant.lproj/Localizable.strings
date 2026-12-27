@@ -50,7 +50,6 @@
 "About %@ is typical after %@ cycles." = "%@ 左右屬於一般水準（%@ 次循環後）。";
 "Pause Alerts Until Tomorrow" = "暫停提醒到明天";
 "Alerts Paused Until Tomorrow" = "提醒已暫停到明天";
-"Battery Settings…" = "電池設定…";
 "Easiest on the battery: %@ to %@" = "最護電池的範圍：%@ 到 %@";
 "Range" = "範圍";
 "Your battery's week" = "你的電池這一週";
@@ -91,7 +90,7 @@
 "Temperature alerts" = "溫度提醒";
 "Charge alerts" = "電量提醒";
 "Coolomb Alerts" = "Coolomb 提醒";
-"Alerts…" = "提醒…";
+"Settings…" = "設定…";
 "Coolomb sends you a notification when any of these happens." = "出現以下任一情況時，Coolomb 會傳送通知提醒你。";
 "Coolomb also alerts you when health drops fast, and sends a report once a week." = "健康度下降過快時也會提醒，另外每週傳送一次報告。";
 "When the battery stays at %@ or more for 5 minutes." = "電池持續 5 分鐘達到或超過 %@ 時。";

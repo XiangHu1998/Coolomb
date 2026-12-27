@@ -82,8 +82,7 @@ struct StatusView: View {
             } else {
                 CommandRow("Pause Alerts Until Tomorrow", action: model.snoozeUntilTomorrow)
             }
-            CommandRow("Battery Settings…", action: openBatterySettings)
-            CommandRow("Alerts…") {
+            CommandRow("Settings…") {
                 // A menu bar app is not active, so its window would open behind the others.
                 NSApp.activate(ignoringOtherApps: true)
                 openSettings()
