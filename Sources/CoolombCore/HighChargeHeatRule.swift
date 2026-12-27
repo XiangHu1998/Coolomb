@@ -7,7 +7,7 @@ public struct HighChargeHeatRule: AlertRule {
     public init() {}
 
     public mutating func evaluate(_ reading: BatteryReading) -> BatteryAlert? {
-        let isStrained = reading.chargePercent > WearReport.highChargePercent
+        let isStrained = WearReport.isHighCharge(reading.chargePercent)
             && reading.temperatureCelsius >= WearReport.warmCelsius
         guard condition.update(isTrue: isStrained, at: reading.date) else { return nil }
         let charge = DisplayFormat.percent(Double(reading.chargePercent))

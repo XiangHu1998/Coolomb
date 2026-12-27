@@ -10,6 +10,8 @@ public struct WearReport: Equatable, Sendable {
     /// Battery University calls anything above 30°C elevated for a lithium-ion battery.
     public static let warmCelsius = 30.0
     public static let highChargePercent = 80
+    /// A Mac held at a limit of 80% can rest a point or so above it; that is not high charge.
+    private static let limitTolerance = 2
 
     private static let period: TimeInterval = 7 * 24 * 3600
     private static let longestGap: TimeInterval = 30 * 60
@@ -32,13 +34,17 @@ public struct WearReport: Equatable, Sendable {
             guard elapsed <= Self.longestGap else { continue }
             recorded += elapsed
             if sample.temperatureCelsius >= Self.warmCelsius { warm += elapsed }
-            if sample.chargePercent > Self.highChargePercent { highCharge += elapsed }
+            if Self.isHighCharge(sample.chargePercent) { highCharge += elapsed }
         }
         guard recorded > 0, let first = recent.first else { return nil }
         recordedTime = recorded
         warmTime = warm
         highChargeTime = highCharge
         coversAWeek = first.date.timeIntervalSince(start) <= 24 * 3600 && recorded >= Self.leastTimeForSummary
+    }
+
+    static func isHighCharge(_ percent: Int) -> Bool {
+        percent > highChargePercent + limitTolerance
     }
 
     public var warmShare: Double { warmTime / recordedTime }
