@@ -28,10 +28,12 @@ final class EnergyModel {
     /// Measures until the calling task is cancelled, which happens when the window closes.
     func follow() async {
         stages = stages.filter { $0.value == .quitting }
+        let sampler = EnergySampler()
         while !Task.isCancelled {
-            let latest = await EnergySampler.consumers()
-            if !isPointerInside || consumers == nil { consumers = latest }
-            try? await Task.sleep(for: Self.pause)
+            let latest = await sampler.consumers()
+            if let latest, !isPointerInside || consumers == nil { consumers = latest }
+            // The first figures come sooner; later ones average over a longer time.
+            try? await Task.sleep(for: latest == nil ? .seconds(2) : Self.pause)
         }
     }
 
@@ -88,7 +90,7 @@ final class EnergyModel {
         init(_ consumer: EnergyConsumer) {
             let main = consumer.appPath.flatMap { appPath in
                 consumer.processes
-                    .filter { $0.path?.hasPrefix(appPath + "/Contents/MacOS/") == true }
+                    .filter { $0.path.hasPrefix(appPath + "/Contents/MacOS/") }
                     .compactMap { NSRunningApplication(processIdentifier: $0.pid) }
                     .first { $0.activationPolicy != .prohibited }
             }
@@ -117,12 +119,12 @@ final class EnergyModel {
     static func demo() -> EnergyModel {
         let model = EnergyModel()
         let samples: [(String, String?, Double, Bool)] = [
-            ("Xcode", "/Applications/Xcode.app", 184.2, true), ("node", nil, 96.5, true),
-            ("Safari", "/Applications/Safari.app", 41.8, true), ("WindowServer", nil, 22.4, false),
-            ("Mail", "/System/Applications/Mail.app", 6.3, true)
+            ("Xcode", "/Applications/Xcode.app", 5240, true), ("node", nil, 1860, true),
+            ("Safari", "/Applications/Safari.app", 735, true), ("Spotlight", nil, 212, false),
+            ("Mail", "/System/Applications/Mail.app", 48, true)
         ]
         model.consumers = samples.enumerated().map { index, sample in
-            let process = ProcessEnergy(pid: Int32(index), userID: 501, impact: sample.2, command: sample.0)
+            let process = ProcessEnergy(pid: Int32(index), milliwatts: sample.2, path: sample.0)
             return EnergyConsumer(id: sample.0, name: sample.0, appPath: sample.1, processes: [process], canQuit: sample.3)
         }
         return model

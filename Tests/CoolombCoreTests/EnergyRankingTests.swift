@@ -2,35 +2,26 @@ import XCTest
 @testable import CoolombCore
 
 final class EnergyRankingTests: XCTestCase {
-    private let me: UInt32 = 501
-
-    private func process(_ pid: Int32, _ impact: Double, _ path: String?, user: UInt32 = 501) -> ProcessEnergy {
-        ProcessEnergy(pid: pid, userID: user, impact: impact, command: "command", path: path)
+    private func process(_ pid: Int32, _ milliwatts: Double, _ path: String) -> ProcessEnergy {
+        ProcessEnergy(pid: pid, milliwatts: milliwatts, path: path)
     }
 
     private func rank(_ processes: [ProcessEnergy]) -> [EnergyConsumer] {
-        EnergyRanking.consumers(from: processes, userID: me, ownPID: 1)
+        EnergyRanking.consumers(from: processes, ownPID: 1)
     }
 
-    func testReadsOnlyTheLastSample() {
-        let output = """
-        Processes: 2 total
-        PID    UID  POWER COMMAND
-        10     501  900.0 stale
-
-        Processes: 2 total
-        PID    UID  POWER COMMAND
-        11     501  12.5  Google Chrome He
-        0*     0    3.0   kernel_task
-        """
-        XCTAssertEqual(ProcessEnergy.parse(topOutput: output), [
-            ProcessEnergy(pid: 11, userID: 501, impact: 12.5, command: "Google Chrome He"),
-            ProcessEnergy(pid: 0, userID: 0, impact: 3, command: "kernel_task")
-        ])
+    private func snapshot(at time: TimeInterval, _ joules: Double, startedAt: UInt64 = 7) -> EnergySnapshot {
+        let usage = EnergySnapshot.Usage(startedAt: startedAt, nanojoules: UInt64(joules * 1e9), path: "/opt/tool")
+        return EnergySnapshot(time: time, processes: [20: usage])
     }
 
-    func testUnreadableOutputGivesNothing() {
-        XCTAssertEqual(ProcessEnergy.parse(topOutput: "top: error"), [])
+    func testTurnsEnergyIntoPower() {
+        // 4 joules in 2 seconds is 2 watts, or 2,000 mWh in an hour.
+        XCTAssertEqual(snapshot(at: 12, 9).energy(since: snapshot(at: 10, 5)), [process(20, 2000, "/opt/tool")])
+    }
+
+    func testANewProcessWithAnOldNumberIsNotCompared() {
+        XCTAssertEqual(snapshot(at: 12, 9, startedAt: 8).energy(since: snapshot(at: 10, 5)), [])
     }
 
     func testAddsHelpersToTheirApp() {
@@ -41,11 +32,11 @@ final class EnergyRankingTests: XCTestCase {
             process(22, 20, "/opt/homebrew/bin/node")
         ])
         XCTAssertEqual(ranked.map(\.name), ["Google Chrome", "node"])
-        XCTAssertEqual(ranked.map(\.impact), [35, 20])
+        XCTAssertEqual(ranked.map(\.milliwatts), [35, 20])
     }
 
     func testLeavesOutIdleProcesses() {
-        XCTAssertEqual(rank([process(20, 0.9, "/opt/homebrew/bin/node")]), [])
+        XCTAssertEqual(rank([process(20, 0.4, "/opt/homebrew/bin/node")]), [])
     }
 
     func testCompilersInsideXcodeAreNotXcode() {
@@ -54,8 +45,8 @@ final class EnergyRankingTests: XCTestCase {
     }
 
     func testPartsOfMacOSCannotBeQuit() {
-        for path in ["/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder", "/usr/libexec/logd", nil] {
-            XCTAssertEqual(rank([process(20, 50, path)]).map(\.canQuit), [false], path ?? "no path")
+        for path in ["/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder", "/usr/libexec/logd"] {
+            XCTAssertEqual(rank([process(20, 50, path)]).map(\.canQuit), [false], path)
         }
     }
 
@@ -69,8 +60,7 @@ final class EnergyRankingTests: XCTestCase {
         }
     }
 
-    func testOtherUsersProcessesAndCoolombItselfCannotBeQuit() {
-        XCTAssertEqual(rank([process(20, 50, "/opt/tool", user: 0)]).map(\.canQuit), [false])
+    func testCoolombItselfCannotBeQuit() {
         XCTAssertEqual(rank([process(1, 50, "/Applications/Coolomb.app/Contents/MacOS/Coolomb")]).map(\.canQuit), [false])
     }
 }

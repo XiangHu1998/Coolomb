@@ -72,8 +72,6 @@
 "Last 7 days, while the Mac was awake." = "Last 7 days, while the Mac was awake.";
 "Collecting data. The report starts in about 10 minutes." = "Collecting data. The report starts in about 10 minutes.";
 "Using Most Energy" = "Using Most Energy";
-"Energy Impact" = "Energy Impact";
-"The same measure as in Activity Monitor. Higher means more battery use and more heat." = "The same measure as in Activity Monitor. Higher means more battery use and more heat.";
 "Nothing is using much energy." = "Nothing is using much energy.";
 "Measuring…" = "Measuring…";
 "End Process" = "End Process";
@@ -103,3 +101,6 @@
 "When the charge falls to %@ on battery." = "When the charge falls to %@ on battery.";
 "When the Mac stays plugged in above %@ for %@." = "When the Mac stays plugged in above %@ for %@.";
 "When charging reaches %@." = "When charging reaches %@.";
+"Per Hour" = "Per Hour";
+"%@ mWh" = "%@ mWh";
+"Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes." = "Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes.";

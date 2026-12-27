@@ -13,13 +13,13 @@ struct StatusView: View {
             if let reading = model.reading { title(reading).padding(.horizontal, 6) }
             if let alert = model.latestAlert { AlertGroup(alert: alert, dismiss: model.dismissAlert) }
             if let message = model.errorMessage { ErrorText(message).padding(.horizontal, 6) }
-            if model.needsLessLoad { EnergyView(model: model.energy, rowLimit: 5) }
+            if model.needsLessLoad { EnergyView(model: model.energy) }
             ChargeLimitGroup(model: model, openBatterySettings: openBatterySettings)
             if let reading = model.reading {
-                // The longer list takes the place of figures that do not help cool the Mac.
+                // The list has moved up, in place of figures that do not help cool the Mac.
                 if !model.needsLessLoad {
                     details(reading)
-                    EnergyView(model: model.energy, rowLimit: 3)
+                    EnergyView(model: model.energy)
                 }
                 HistoryView(history: model.history, settings: model.settings).grouped()
             }
