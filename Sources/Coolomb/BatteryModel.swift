@@ -53,6 +53,7 @@ final class BatteryModel {
     @ObservationIgnored private let systemChargeLimit = SystemChargeLimit()
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var monitor: AlertMonitor
+    @ObservationIgnored private var latestAlertAt = Date.distantPast
     @ObservationIgnored private var systemHealthLoadedAt: Date?
     @ObservationIgnored private var canSaveHistory = false
     @ObservationIgnored private var readsSystem = true
@@ -235,6 +236,9 @@ final class BatteryModel {
                 try store.save(history)
             }
             followFullCharge(reading)
+            if latestAlert?.kind.isResolved(by: reading, deliveredAt: latestAlertAt, settings: settings) == true {
+                latestAlert = nil
+            }
             let others = [
                 HealthTrend(records: history.healthRecords).alert,
                 WearReport(samples: history.samples, endingAt: reading.date)?.summary
@@ -247,7 +251,10 @@ final class BatteryModel {
             )
             for alert in alerts {
                 // The weekly report is news, not a warning: it has its own page in the window.
-                if alert.kind != .weeklyReport { latestAlert = alert }
+                if alert.kind != .weeklyReport {
+                    latestAlert = alert
+                    latestAlertAt = reading.date
+                }
                 deliver(alert)
             }
             if !alerts.isEmpty {
