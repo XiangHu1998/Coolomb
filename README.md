@@ -10,7 +10,7 @@
 ![macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-blue)
 ![Apple silicon](https://img.shields.io/badge/Apple%20silicon-required-lightgrey)
 
-[Features](#features) · [Installation](#installation) · [Alerts](#alerts) · [Privacy](#privacy) · [Development](#development)
+[Why it matters](#why-it-matters) · [Features](#features) · [Installation](#installation) · [Alerts](#alerts) · [Privacy](#privacy) · [Development](#development)
 
 </div>
 
@@ -34,6 +34,18 @@ Heat and long hours at full charge wear a lithium-ion battery out early. Coolomb
 </table>
 
 <p align="center"><sub>Shown with sample data.</sub></p>
+
+## Why it matters
+
+Every lithium-ion battery ages, but how fast depends partly on how it is used. Published studies point to three habits that Coolomb helps you avoid:
+
+| Habit | What studies found | How Coolomb helps |
+| --- | --- | --- |
+| **Running hot** | After 260 cycles, cells of a type common in portable electronics had lost 4.2% of their maximum charge storage at 25°C and 13.2% at 55°C [[1]](#references). | Shows the temperature, warns you when it is high and lists the apps using the most energy |
+| **Staying highly charged** | Across 16 charge levels, stored cells faded least at low charge and most at high charge [[2]](#references). In another study, storage at 100% had a large effect, while the charge level mattered little below 80% [[3]](#references). At 45°C and 55°C, cells left full for 12 to 24 hours after each charge reached 80% capacity in about a third less time; at 25°C and 35°C this did not happen [[4]](#references). | Sets the macOS charge limit and warns you when the battery stays above 85%, or is warm and highly charged at once |
+| **Deep cycles** | In three common cell chemistries, capacity faded faster the deeper each cycle went [[5]](#references). In a model fitted to tests, cycling between 0% and 50% gave more than twice the life of cycling between 40% and 90% [[6]](#references). | Reminds you to charge before the battery runs low |
+
+**What this does not show.** These studies tested individual cells, often at higher temperatures than a Mac reaches, and results vary with chemistry. An 80% limit is a compromise between wear and battery life per charge: in two of the three cell types in [[2]](#references), the fastest ageing already began at around 60%. One study of small cells stored at 45°C even found that those at 75% kept less capacity than full ones [[7]](#references). None of them tested a MacBook, and nobody has measured how much Coolomb itself extends battery life.
 
 ## Features
 
@@ -127,6 +139,16 @@ open build/Coolomb.app
 2. Tag that commit with the same version, such as `v0.2.0`, and push the tag.
 
 GitHub Actions then runs the tests and publishes the DMG. The [Homebrew tap](https://github.com/XiangHu1998/homebrew-coolomb) picks up the new release within about an hour.
+
+## References
+
+1. F. Leng, C. M. Tan and M. Pecht, "Effect of Temperature on the Aging rate of Li Ion Battery Operating above Room Temperature," *Scientific Reports*, 2015. [doi:10.1038/srep12967](https://doi.org/10.1038/srep12967)
+2. P. Keil et al., "Calendar Aging of Lithium-Ion Batteries: I. Impact of the Graphite Anode on Capacity Fade," *Journal of The Electrochemical Society*, 2016. [doi:10.1149/2.0411609jes](https://doi.org/10.1149/2.0411609jes)
+3. D. Werner, S. Paarmann and T. Wetzel, "Calendar Aging of Li-Ion Cells—Experimental Investigation and Empirical Correlation," *Batteries*, 2021. [doi:10.3390/batteries7020028](https://doi.org/10.3390/batteries7020028)
+4. S. Saxena, "Effects of Rest Time and Temperature on Graphite/LiCoO2 Battery Degradation," PhD dissertation, University of Maryland, 2020. [hdl:1903/26511](https://drum.lib.umd.edu/handle/1903/26511). Related paper: [doi:10.1016/j.jpowsour.2020.229246](https://doi.org/10.1016/j.jpowsour.2020.229246)
+5. Y. Preger et al., "Degradation of Commercial Lithium-Ion Cells as a Function of Chemistry and Cycling Conditions," *Journal of The Electrochemical Society*, 2020. [doi:10.1149/1945-7111/abae37](https://doi.org/10.1149/1945-7111/abae37)
+6. E. Wikner and T. Thiringer, "Extending Battery Lifetime by Avoiding High SOC," *Applied Sciences*, 2018. [doi:10.3390/app8101825](https://doi.org/10.3390/app8101825)
+7. W. Liu et al., "A study of the capacity fade of a LiCoO2/graphite battery during the temperature storage process at 45 °C under different SOCs," *RSC Advances*, 2024. [doi:10.1039/d3ra07938d](https://doi.org/10.1039/d3ra07938d)
 
 ## Feedback
 
