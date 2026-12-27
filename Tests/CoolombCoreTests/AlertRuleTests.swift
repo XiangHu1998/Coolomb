@@ -90,13 +90,13 @@ final class AlertRuleTests: XCTestCase {
 
     func testWarmthAtHighChargeIsReportedAfterHalfAnHour() {
         var rule = HighChargeHeatRule()
-        let minutes = rule.reportingMinutes(0...31) { reading(minute: $0, charge: 81, temperature: 30) }
+        let minutes = rule.reportingMinutes(0...31) { reading(minute: $0, charge: 83, temperature: 30) }
         XCTAssertEqual(minutes, [30, 31])
     }
 
     func testWarmthAtTheChargeLimitIsQuiet() {
         var rule = HighChargeHeatRule()
-        XCTAssertEqual(rule.reportingMinutes(0...60) { reading(minute: $0, charge: 80, temperature: 32) }, [])
+        XCTAssertEqual(rule.reportingMinutes(0...60) { reading(minute: $0, charge: 82, temperature: 32) }, [])
         XCTAssertEqual(rule.reportingMinutes(61...120) { reading(minute: $0, charge: 95, temperature: 29.9) }, [])
     }
 }

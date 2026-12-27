@@ -14,7 +14,7 @@ final class WearReportTests: XCTestCase {
 
     func testMeasuresTimeWarmAndHighlyCharged() throws {
         let report = try XCTUnwrap(report([
-            sample(0, temperature: 30), sample(10, charge: 81), sample(20, charge: 80), sample(30), sample(40)
+            sample(0, temperature: 30), sample(10, charge: 83), sample(20, charge: 82), sample(30), sample(40)
         ]))
         XCTAssertEqual(report.warmShare, 0.25)
         XCTAssertEqual(report.highChargeShare, 0.25)
