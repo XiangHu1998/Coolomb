@@ -28,6 +28,8 @@ final class EnergyModel {
     /// Measures until the calling task is cancelled, which happens when the window closes.
     func follow() async {
         stages = stages.filter { $0.value == .quitting }
+        // The window can close under the pointer, and then nothing reports that the pointer left.
+        isPointerInside = false
         let sampler = EnergySampler()
         while !Task.isCancelled {
             let latest = await sampler.consumers()
@@ -88,14 +90,15 @@ final class EnergyModel {
         private let processes: [RunningProcess]
 
         init(_ consumer: EnergyConsumer) {
+            let running = consumer.processes.filter { RunningProcess($0) != nil }
             let main = consumer.appPath.flatMap { appPath in
-                consumer.processes
+                running
                     .filter { $0.path.hasPrefix(appPath + "/Contents/MacOS/") }
                     .compactMap { NSRunningApplication(processIdentifier: $0.pid) }
                     .first { $0.activationPolicy != .prohibited }
             }
             app = main
-            processes = main == nil ? consumer.processes.compactMap { RunningProcess(pid: $0.pid) } : []
+            processes = main == nil ? running.compactMap(RunningProcess.init) : []
         }
 
         /// macOS asks an app to quit the same way as its own Quit command, including the save dialog.

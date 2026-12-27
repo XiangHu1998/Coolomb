@@ -24,14 +24,15 @@ public struct EnergySnapshot: Sendable {
         self.processes = processes
     }
 
-    /// The average power of each process that was running at both moments.
-    public func energy(since earlier: EnergySnapshot) -> [ProcessEnergy] {
-        let seconds = time - earlier.time
-        guard seconds > 0 else { return [] }
-        return processes.compactMap { pid, now in
-            guard let before = earlier.processes[pid], before.startedAt == now.startedAt,
-                  now.nanojoules >= before.nanojoules
+    /// The average power of each process since the first of the earlier snapshots that has it, so a new one shows up soon.
+    /// - Parameter earlier: the oldest first.
+    public func energy(since earlier: [EnergySnapshot]) -> [ProcessEnergy] {
+        processes.compactMap { pid, now in
+            guard let first = earlier.first(where: { $0.processes[pid]?.startedAt == now.startedAt }),
+                  let before = first.processes[pid], now.nanojoules >= before.nanojoules
             else { return nil }
+            let seconds = time - first.time
+            guard seconds > 0 else { return nil }
             let milliwatts = Double(now.nanojoules - before.nanojoules) / 1_000_000 / seconds
             return ProcessEnergy(pid: pid, milliwatts: milliwatts, path: now.path)
         }

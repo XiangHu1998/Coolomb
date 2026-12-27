@@ -10,6 +10,8 @@ final class BatteryModel {
     /// macOS refreshes these values about once a minute.
     private static let interval: Duration = .seconds(60)
     private static let systemHealthLifetime: TimeInterval = 12 * 3600
+    /// Less than this did not warm the battery: something the list cannot see did, such as the graphics chip.
+    private static let worthNamingMilliwatts = 500.0
     private static let settingsKey = "alertSettings"
     private static let memoryKey = "alertMemory"
     private static let fullChargeKey = "fullChargeOnce"
@@ -261,7 +263,9 @@ final class BatteryModel {
     private func deliver(_ alert: BatteryAlert) {
         guard alert.kind.isEasedByLessLoad else { return notifier.deliver(alert) }
         Task {
-            let names = await EnergySampler.measureOnce().prefix(3).map(\.name)
+            let names = await EnergySampler.measureOnce()
+                .filter { $0.milliwatts >= Self.worthNamingMilliwatts }
+                .prefix(3).map(\.name)
             guard !names.isEmpty else { return notifier.deliver(alert) }
             let hungriest = String(localized: "Using most energy: \(names.formatted(.list(type: .and)))")
             notifier.deliver(BatteryAlert(kind: alert.kind, title: alert.title, message: "\(alert.message)\n\(hungriest)"))

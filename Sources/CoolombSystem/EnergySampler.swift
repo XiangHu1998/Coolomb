@@ -17,8 +17,8 @@ public actor EnergySampler {
         let now = Self.snapshot()
         snapshots.removeAll { now.time - $0.time > Self.window }
         defer { snapshots.append(now) }
-        guard let earliest = snapshots.first else { return nil }
-        return EnergyRanking.consumers(from: now.energy(since: earliest), ownPID: getpid())
+        guard !snapshots.isEmpty else { return nil }
+        return EnergyRanking.consumers(from: now.energy(since: snapshots), ownPID: getpid())
     }
 
     /// One measurement of a few seconds, for when no window is following along.
@@ -69,6 +69,12 @@ public struct RunningProcess: Equatable, Sendable {
         self.pid = pid
         startedAt = info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec
         self.path = path
+    }
+
+    /// Nil as well if the number has passed to another program since the measurement.
+    public init?(_ measured: ProcessEnergy) {
+        self.init(pid: measured.pid)
+        guard path == measured.path else { return nil }
     }
 
     public var isRunning: Bool { RunningProcess(pid: pid) == self }
