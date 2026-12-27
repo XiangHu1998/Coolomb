@@ -27,21 +27,17 @@ struct StatusView: View {
     }
 
     private func title(_ reading: BatteryReading) -> some View {
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 10) {
+            BatteryIconView(reading: reading)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Battery").font(.headline)
-                Text(powerSource(reading)).font(.subheadline).foregroundStyle(.secondary)
+                Text(reading.powerState.name).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
             Text(DisplayFormat.percent(Double(reading.chargePercent)))
                 .font(.title.weight(.semibold))
                 .monospacedDigit()
         }
-    }
-
-    private func powerSource(_ reading: BatteryReading) -> LocalizedStringKey {
-        if reading.isCharging { return "Power source: power adapter, charging" }
-        return reading.isPluggedIn ? "Power source: power adapter" : "Power source: battery"
     }
 
     private func details(_ reading: BatteryReading) -> some View {
@@ -96,6 +92,16 @@ struct StatusView: View {
     }
 }
 
+extension PowerState {
+    var name: LocalizedStringKey {
+        switch self {
+        case .onBattery: "On battery"
+        case .charging: "Charging"
+        case .pluggedIn: "Plugged in, not charging"
+        }
+    }
+}
+
 private struct ChargeLimitGroup: View {
     let model: BatteryModel
     let openBatterySettings: () -> Void
@@ -111,12 +117,34 @@ private struct ChargeLimitGroup: View {
                 .labelsHidden()
                 .disabled(model.isChangingChargeLimit)
                 .help(Text("macOS stops charging near this level. It may still charge fully now and then to keep its readings accurate."))
+                fullChargeControl(limit)
                 if let message = model.chargeLimitError { ErrorText(message) }
             } else {
                 Button("Set Charge Limit in Battery Settings…", action: openBatterySettings)
             }
         }
         .grouped()
+    }
+
+    @ViewBuilder
+    private func fullChargeControl(_ limit: ChargeLimitState) -> some View {
+        if let fullCharge = model.fullCharge {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Charging to full once. The limit returns to \(DisplayFormat.percent(Double(fullCharge.previousLimit))) after you unplug.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Cancel", action: model.endFullCharge)
+            }
+            .controlSize(.small)
+            .disabled(model.isChangingChargeLimit)
+        } else if limit.current < ChargeLimitState.noLimit {
+            Button("Charge to Full Once", action: model.chargeToFullOnce)
+                .controlSize(.small)
+                .disabled(model.isChangingChargeLimit)
+                .help(Text("For a day away from a socket. The limit returns to \(DisplayFormat.percent(Double(limit.current))) after you unplug."))
+        }
     }
 }
 

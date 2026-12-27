@@ -25,13 +25,20 @@ enum Screenshots {
             rule.evaluate(reading.warmed(to: 36.2, minute: minute))
         }
         let model = BatteryModel.demo()
+        let states = [(false, false), (true, true), (true, false)].map { DemoData.reading(isPluggedIn: $0, isCharging: $1) }
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             try save(StatusView(model: model), "status-\(name)", appearance, folder)
             try save(StatusView(model: .demo(alert: hot.last)), "alert-\(name)", appearance, folder)
-            for metric in [HistoryMetric.charge, .health] {
-                let chart = HistoryView(history: model.history, settings: model.settings, metric: metric)
-                try save(chart.grouped().padding(12).frame(width: 344), "\(metric)-\(name)", appearance, folder)
+            let pages: [(String, HistoryPage)] = [("charge", .chart(.charge)), ("health", .chart(.health)), ("wear", .wear)]
+            for (pageName, page) in pages {
+                let view = HistoryView(history: model.history, settings: model.settings, page: page)
+                try save(view.grouped().padding(12).frame(width: 344), "\(pageName)-\(name)", appearance, folder)
             }
+            try save(StatusView(model: .demo(isChargingToFull: true)), "full-charge-\(name)", appearance, folder)
+            for reading in states {
+                try save(StatusView(model: .demo(reading: reading)), "\(reading.powerState)-\(name)", appearance, folder)
+            }
+            try save(IconSheet(), "icons-\(name)", appearance, folder)
             try save(SettingsView(model: model), "settings-\(name)", appearance, folder)
         }
     }
@@ -53,8 +60,39 @@ enum Screenshots {
     }
 }
 
+/// Every menu bar icon: power states across, charge levels down, plain, with an alert, warm and too hot.
+private struct IconSheet: View {
+    private let powerStates = [(false, false), (true, true), (true, false)]
+
+    var body: some View {
+        Grid(horizontalSpacing: 14, verticalSpacing: 8) {
+            ForEach([5, 30, 55, 80, 100], id: \.self) { charge in
+                GridRow {
+                    ForEach(powerStates.indices, id: \.self) { index in
+                        let (isPluggedIn, isCharging) = powerStates[index]
+                        let reading = DemoData.reading(charge: charge, isPluggedIn: isPluggedIn, isCharging: isCharging)
+                        Image(nsImage: BatteryIcon(reading: reading).menuBarImage(color: nil))
+                        Image(nsImage: BatteryIcon(reading: reading, hasAlert: true).menuBarImage(color: nil))
+                        Image(nsImage: BatteryIcon(reading: reading).menuBarImage(color: .systemOrange))
+                        Image(nsImage: BatteryIcon(reading: reading).menuBarImage(color: .systemRed))
+                    }
+                }
+            }
+        }
+        .padding(16)
+    }
+}
+
 /// Six weeks of a plausible, made-up battery.
 enum DemoData {
+    static func reading(charge: Int = 80, isPluggedIn: Bool, isCharging: Bool) -> BatteryReading {
+        BatteryReading(
+            date: Date(), chargePercent: charge, isPluggedIn: isPluggedIn, isCharging: isCharging,
+            temperatureCelsius: 30, cycleCount: 210, capacityMilliampHours: 5424,
+            designCapacityMilliampHours: 6000, powerWatts: isCharging ? 42.5 : isPluggedIn ? 0 : -11.8
+        )
+    }
+
     static func readings(endingAt end: Date) -> [BatteryReading] {
         let step: TimeInterval = 10 * 60
         let count = 42 * 24 * 6
