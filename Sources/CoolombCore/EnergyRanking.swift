@@ -1,40 +1,53 @@
 import Foundation
 
-/// One running process and how much energy it is using.
-public struct ProcessEnergy: Equatable, Sendable {
-    public let pid: Int32
-    public let userID: UInt32
-    /// The "Energy Impact" figure that Activity Monitor and `top` use. It has no unit.
-    public let impact: Double
-    public let command: String
-    /// Unknown for a few processes that macOS keeps private.
-    public var path: String?
+/// What every readable process had used in total at one moment.
+public struct EnergySnapshot: Sendable {
+    public struct Usage: Sendable {
+        /// Tells a process apart from a later one with the same number.
+        public let startedAt: UInt64
+        public let nanojoules: UInt64
+        public let path: String
 
-    public init(pid: Int32, userID: UInt32, impact: Double, command: String, path: String? = nil) {
-        self.pid = pid
-        self.userID = userID
-        self.impact = impact
-        self.command = command
-        self.path = path
+        public init(startedAt: UInt64, nanojoules: UInt64, path: String) {
+            self.startedAt = startedAt
+            self.nanojoules = nanojoules
+            self.path = path
+        }
     }
 
-    /// Reads the last sample printed by `top -stats pid,uid,power,command`.
-    /// Earlier samples have nothing to compare with, so their figures mean nothing.
-    public static func parse(topOutput: String) -> [ProcessEnergy] {
-        let lines = topOutput.split(whereSeparator: \.isNewline)
-        guard let header = lines.lastIndex(where: { $0.trimmingPrefix(while: \.isWhitespace).hasPrefix("PID") }) else { return [] }
-        return lines[lines.index(after: header)...].compactMap { line in
-            let columns = line.split(maxSplits: 3, whereSeparator: \.isWhitespace)
-            guard columns.count == 4,
-                  // top can mark a pid with a trailing sign.
-                  let pid = Int32(columns[0].prefix(while: \.isNumber)),
-                  let userID = UInt32(columns[1]),
-                  let impact = Double(columns[2])
+    /// Seconds on a clock that only moves forward.
+    public let time: TimeInterval
+    public let processes: [Int32: Usage]
+
+    public init(time: TimeInterval, processes: [Int32: Usage]) {
+        self.time = time
+        self.processes = processes
+    }
+
+    /// The average power of each process that was running at both moments.
+    public func energy(since earlier: EnergySnapshot) -> [ProcessEnergy] {
+        let seconds = time - earlier.time
+        guard seconds > 0 else { return [] }
+        return processes.compactMap { pid, now in
+            guard let before = earlier.processes[pid], before.startedAt == now.startedAt,
+                  now.nanojoules >= before.nanojoules
             else { return nil }
-            return ProcessEnergy(
-                pid: pid, userID: userID, impact: impact, command: columns[3].trimmingCharacters(in: .whitespaces)
-            )
+            let milliwatts = Double(now.nanojoules - before.nanojoules) / 1_000_000 / seconds
+            return ProcessEnergy(pid: pid, milliwatts: milliwatts, path: now.path)
         }
+    }
+}
+
+public struct ProcessEnergy: Equatable, Sendable {
+    public let pid: Int32
+    /// Also the milliwatt-hours it uses in an hour at this rate.
+    public let milliwatts: Double
+    public let path: String
+
+    public init(pid: Int32, milliwatts: Double, path: String) {
+        self.pid = pid
+        self.milliwatts = milliwatts
+        self.path = path
     }
 }
 
@@ -45,7 +58,7 @@ public struct EnergyConsumer: Identifiable, Equatable, Sendable {
     /// The app's bundle, or nil for a single process.
     public let appPath: String?
     public let processes: [ProcessEnergy]
-    /// False for parts of macOS, other users' processes and Coolomb itself.
+    /// False for parts of macOS and Coolomb itself.
     public let canQuit: Bool
 
     public init(id: String, name: String, appPath: String?, processes: [ProcessEnergy], canQuit: Bool) {
@@ -56,37 +69,34 @@ public struct EnergyConsumer: Identifiable, Equatable, Sendable {
         self.canQuit = canQuit
     }
 
-    public var impact: Double { processes.reduce(0) { $0 + $1.impact } }
+    public var milliwatts: Double { processes.reduce(0) { $0 + $1.milliwatts } }
 }
 
 public enum EnergyRanking {
-    private static let leastImpact = 1.0
+    /// Less than this shows as zero.
+    private static let leastMilliwatts = 0.5
 
     /// Apps and processes worth showing, the hungriest first.
-    public static func consumers(from processes: [ProcessEnergy], userID: UInt32, ownPID: Int32) -> [EnergyConsumer] {
-        Dictionary(grouping: processes) { process in
-            process.path.flatMap(appPath) ?? "pid \(process.pid)"
-        }
-        .map { id, members in
-            let first = members[0]
-            let app = first.path.flatMap(appPath)
-            return EnergyConsumer(
-                id: id,
-                name: name(app: app, process: first),
-                appPath: app,
-                processes: members.sorted { $0.pid < $1.pid },
-                canQuit: members.contains { $0.userID == userID }
-                    && !members.contains { $0.pid == ownPID }
-                    && !isPartOfMacOS(app ?? first.path)
-            )
-        }
-        .filter { $0.impact >= leastImpact }
-        .sorted { $0.impact == $1.impact ? $0.id < $1.id : $0.impact > $1.impact }
+    public static func consumers(from processes: [ProcessEnergy], ownPID: Int32) -> [EnergyConsumer] {
+        Dictionary(grouping: processes) { appPath(of: $0.path) ?? "pid \($0.pid)" }
+            .map { id, members in
+                let app = appPath(of: members[0].path)
+                let path = app ?? members[0].path
+                return EnergyConsumer(
+                    id: id,
+                    name: name(of: path, isApp: app != nil),
+                    appPath: app,
+                    processes: members.sorted { $0.pid < $1.pid },
+                    canQuit: !members.contains { $0.pid == ownPID } && !isPartOfMacOS(path)
+                )
+            }
+            .filter { $0.milliwatts >= leastMilliwatts }
+            .sorted { $0.milliwatts == $1.milliwatts ? $0.id < $1.id : $0.milliwatts > $1.milliwatts }
     }
 
-    private static func name(app: String?, process: ProcessEnergy) -> String {
-        if let app { return URL(fileURLWithPath: app).deletingPathExtension().lastPathComponent }
-        return process.path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? process.command
+    private static func name(of path: String, isApp: Bool) -> String {
+        let file = URL(fileURLWithPath: path)
+        return (isApp ? file.deletingPathExtension() : file).lastPathComponent
     }
 
     /// The outermost app: a browser's helpers are small apps inside the browser's own bundle.
@@ -98,8 +108,7 @@ public enum EnergyRanking {
     }
 
     /// Ending these can log the person out or upset the system. Apps that come with macOS are fine to quit.
-    static func isPartOfMacOS(_ path: String?) -> Bool {
-        guard let path else { return true }
+    static func isPartOfMacOS(_ path: String) -> Bool {
         if path.hasPrefix("/System/") {
             return !path.contains("/System/Applications/")
         }

@@ -261,7 +261,7 @@ final class BatteryModel {
     private func deliver(_ alert: BatteryAlert) {
         guard alert.kind.isEasedByLessLoad else { return notifier.deliver(alert) }
         Task {
-            let names = await EnergySampler.consumers().prefix(3).map(\.name)
+            let names = await EnergySampler.measureOnce().prefix(3).map(\.name)
             guard !names.isEmpty else { return notifier.deliver(alert) }
             let hungriest = String(localized: "Using most energy: \(names.formatted(.list(type: .and)))")
             notifier.deliver(BatteryAlert(kind: alert.kind, title: alert.title, message: "\(alert.message)\n\(hungriest)"))

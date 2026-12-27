@@ -2,38 +2,52 @@ import CoolombCore
 import Darwin
 import Foundation
 
-/// Measures every process for about two seconds with `top`, which may see all users' processes without a password.
-public enum EnergySampler {
-    private static let timeLimit: TimeInterval = 15
+/// Measures the energy each process uses, from the counters macOS keeps for it.
+/// They cover the processor, not the screen, and macOS hides them for other users' processes.
+public actor EnergySampler {
+    /// Averaging over this long keeps the figures steady enough to read.
+    private static let window: TimeInterval = 30
 
-    public static func consumers() async -> [EnergyConsumer] {
-        await Task.detached(priority: .utility) {
-            guard let (output, topPID) = try? runTop() else { return [] }
-            // Without top itself, which runs only for this measurement.
-            let processes = ProcessEnergy.parse(topOutput: output).filter { $0.pid != topPID }.map { process in
-                var process = process
-                process.path = RunningProcess.path(of: process.pid)
-                return process
-            }
-            return EnergyRanking.consumers(from: processes, userID: getuid(), ownPID: getpid())
-        }.value
+    private var snapshots: [EnergySnapshot] = []
+
+    public init() {}
+
+    /// The average since an earlier call, at most half a minute ago. Nil on the first call.
+    public func consumers() -> [EnergyConsumer]? {
+        let now = Self.snapshot()
+        snapshots.removeAll { now.time - $0.time > Self.window }
+        defer { snapshots.append(now) }
+        guard let earliest = snapshots.first else { return nil }
+        return EnergyRanking.consumers(from: now.energy(since: earliest), ownPID: getpid())
     }
 
-    private static func runTop() throws -> (output: String, pid: Int32) {
-        let top = Process()
-        let output = Pipe()
-        top.executableURL = URL(fileURLWithPath: "/usr/bin/top")
-        top.arguments = ["-l", "2", "-s", "2", "-stats", "pid,uid,power,command"]
-        top.environment = ["LC_ALL": "C"]
-        top.standardOutput = output
-        top.standardError = FileHandle.nullDevice
-        try top.run()
-        let deadline = DispatchWorkItem { top.terminate() }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeLimit, execute: deadline)
-        defer { deadline.cancel() }
-        let data = try output.fileHandleForReading.readToEnd() ?? Data()
-        top.waitUntilExit()
-        return (String(decoding: data, as: UTF8.self), top.processIdentifier)
+    /// One measurement of a few seconds, for when no window is following along.
+    public static func measureOnce() async -> [EnergyConsumer] {
+        let sampler = EnergySampler()
+        _ = await sampler.consumers()
+        try? await Task.sleep(for: .seconds(3))
+        return await sampler.consumers() ?? []
+    }
+
+    private static func snapshot() -> EnergySnapshot {
+        var pids = [Int32](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)
+        let count = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<Int32>.size))
+        var processes: [Int32: EnergySnapshot.Usage] = [:]
+        for pid in pids.prefix(Int(max(count, 0))) {
+            processes[pid] = usage(of: pid)
+        }
+        return EnergySnapshot(time: ProcessInfo.processInfo.systemUptime, processes: processes)
+    }
+
+    private static func usage(of pid: Int32) -> EnergySnapshot.Usage? {
+        var info = rusage_info_v6()
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                proc_pid_rusage(pid, RUSAGE_INFO_V6, $0)
+            }
+        }
+        guard result == 0, let path = RunningProcess.path(of: pid) else { return nil }
+        return EnergySnapshot.Usage(startedAt: info.ri_proc_start_abstime, nanojoules: info.ri_energy_nj, path: path)
     }
 }
 

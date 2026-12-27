@@ -72,8 +72,6 @@
 "Last 7 days, while the Mac was awake." = "最近 7 天，只统计 Mac 唤醒的时间。";
 "Collecting data. The report starts in about 10 minutes." = "正在收集数据，约 10 分钟后显示报告。";
 "Using Most Energy" = "耗电最多";
-"Energy Impact" = "能耗影响";
-"The same measure as in Activity Monitor. Higher means more battery use and more heat." = "和“活动监视器”用的是同一项指标。数值越高，耗电和发热越多。";
 "Nothing is using much energy." = "现在没有明显耗电的应用。";
 "Measuring…" = "正在测量…";
 "End Process" = "结束进程";
@@ -103,3 +101,6 @@
 "When the charge falls to %@ on battery." = "使用电池供电，电量降到 %@ 时。";
 "When the Mac stays plugged in above %@ for %@." = "一直接着电源，且电量高于 %@ 持续 %@时。";
 "When charging reaches %@." = "充电到 %@ 时。";
+"Per Hour" = "每小时耗电";
+"%@ mWh" = "%@ mWh";
+"Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes." = "按当前速度，一小时会用掉的电量，取最近 30 秒内的平均值。只测量处理器的耗电，不含屏幕；macOS 也不提供受保护系统进程的数据。";

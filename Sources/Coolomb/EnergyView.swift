@@ -5,23 +5,24 @@ import SwiftUI
 /// What uses the most energy now, with a button to end each app or process.
 struct EnergyView: View {
     let model: EnergyModel
-    let rowLimit: Int
+    private static let rowCount = 5
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("Using Most Energy")
                 Spacer()
-                Text("Energy Impact").font(.subheadline).foregroundStyle(.secondary)
-                    .help(Text("The same measure as in Activity Monitor. Higher means more battery use and more heat."))
+                Text("Per Hour").font(.subheadline).foregroundStyle(.secondary)
+                    .help(Text("Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes."))
             }
             if let consumers = model.consumers {
                 if consumers.isEmpty {
                     note("Nothing is using much energy.")
                 }
-                ForEach(consumers.prefix(rowLimit)) { EnergyRow(consumer: $0, model: model) }
+                ForEach(consumers.prefix(Self.rowCount)) { EnergyRow(consumer: $0, model: model) }
             } else {
-                note("Measuring…")
+                // As tall as the list, so the window does not jump when the figures arrive.
+                note("Measuring…").frame(maxWidth: .infinity, minHeight: 134)
             }
         }
         .grouped()
@@ -61,7 +62,7 @@ private struct EnergyRow: View {
     private var controls: some View {
         switch model.stages[consumer.id] {
         case nil:
-            Text(DisplayFormat.number(consumer.impact, fractionDigits: 1)).foregroundStyle(.secondary).monospacedDigit()
+            Text("\(DisplayFormat.number(consumer.milliwatts)) mWh").foregroundStyle(.secondary).monospacedDigit()
             closeButton
         case .confirming:
             choice("End Process")
