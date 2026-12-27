@@ -1,0 +1,86 @@
+# Tests every change and tries both ways to install. A tag such as v0.1.0 also publishes a release.
+name: Release
+
+on:
+  pull_request:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check that the tag matches the app version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+
+      - run: swift test
+      - run: scripts/build-dmg.sh
+
+      - name: Install from the DMG
+        run: |
+          mount=$(mktemp -d)
+          hdiutil attach build/Coolomb-*.dmg -nobrowse -readonly -mountpoint "$mount"
+          test "$(readlink "$mount/Applications")" = /Applications
+          codesign --verify --deep --strict "$mount/Coolomb.app"
+          cp -R "$mount/Coolomb.app" "$RUNNER_TEMP/"
+          hdiutil detach "$mount"
+          open "$RUNNER_TEMP/Coolomb.app"
+          sleep 5
+          pgrep -x Coolomb
+          pkill -x Coolomb
+
+      - name: Install with Homebrew
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
+          dmg=$PWD/build/Coolomb-$version.dmg
+          brew tap-new --no-git coolomb/test
+          tap=$(brew --repository coolomb/test)
+          scripts/update-cask.sh "$version" "$dmg"
+          mkdir -p "$tap/Casks"
+          sed "s|^  url .*|  url \"file://$dmg\"|" Casks/coolomb.rb > "$tap/Casks/coolomb.rb"
+          brew style Casks/coolomb.rb
+          brew install --cask coolomb/test/coolomb
+          codesign --verify --deep --strict /Applications/Coolomb.app
+          brew uninstall --cask coolomb/test/coolomb
+          test ! -e /Applications/Coolomb.app
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dmg
+          path: build/Coolomb-*.dmg
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: macos-26
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: dmg
+          path: build
+
+      - run: gh release create "$GITHUB_REF_NAME" build/Coolomb-*.dmg --verify-tag --generate-notes
+
+      - name: Point the cask at the new release
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          scripts/update-cask.sh "$version" "build/Coolomb-$version.dmg"
+          git config user.name XiangHu1998
+          git config user.email 313938089+XiangHu1998@users.noreply.github.com
+          git commit -m "chore: point the cask at $version" Casks/coolomb.rb
+          git push
