@@ -75,4 +75,28 @@ final class AlertRuleTests: XCTestCase {
         XCTAssertNil(rule.evaluate(reading(minute: 200, charge: 99)))
         XCTAssertNil(rule.evaluate(reading(minute: 260, charge: 100, pluggedIn: true)))
     }
+
+    func testAMacHeldAtNinetyPercentIsReported() {
+        var rule = FullForTooLongRule(hours: 4)
+        XCTAssertNil(rule.evaluate(reading(minute: 0, charge: 90, pluggedIn: true)))
+        XCTAssertEqual(rule.evaluate(reading(minute: 240, charge: 90, pluggedIn: true))?.kind, .fullForTooLong)
+    }
+
+    func testAMacHeldAtEightyFivePercentIsQuiet() {
+        var rule = FullForTooLongRule(hours: 4)
+        XCTAssertNil(rule.evaluate(reading(minute: 0, charge: 85, pluggedIn: true)))
+        XCTAssertNil(rule.evaluate(reading(minute: 240, charge: 85, pluggedIn: true)))
+    }
+
+    func testWarmthAtHighChargeIsReportedAfterHalfAnHour() {
+        var rule = HighChargeHeatRule()
+        let minutes = rule.reportingMinutes(0...31) { reading(minute: $0, charge: 81, temperature: 30) }
+        XCTAssertEqual(minutes, [30, 31])
+    }
+
+    func testWarmthAtTheChargeLimitIsQuiet() {
+        var rule = HighChargeHeatRule()
+        XCTAssertEqual(rule.reportingMinutes(0...60) { reading(minute: $0, charge: 80, temperature: 32) }, [])
+        XCTAssertEqual(rule.reportingMinutes(61...120) { reading(minute: $0, charge: 95, temperature: 29.9) }, [])
+    }
 }
