@@ -50,7 +50,6 @@
 "About %@ is typical after %@ cycles." = "Lo normal es cerca del %@ tras %@ ciclos.";
 "Pause Alerts Until Tomorrow" = "Pausar los avisos hasta mañana";
 "Alerts Paused Until Tomorrow" = "Avisos en pausa hasta mañana";
-"Battery Settings…" = "Ajustes de Batería…";
 "Easiest on the battery: %@ to %@" = "Lo que más cuida la batería: del %@ al %@";
 "Range" = "Rango";
 "Your battery's week" = "La semana de tu batería";
@@ -91,7 +90,7 @@
 "Temperature alerts" = "Avisos de temperatura";
 "Charge alerts" = "Avisos de carga";
 "Coolomb Alerts" = "Avisos de Coolomb";
-"Alerts…" = "Avisos…";
+"Settings…" = "Ajustes…";
 "Coolomb sends you a notification when any of these happens." = "Coolomb te envía una notificación cuando ocurre algo de esto.";
 "Coolomb also alerts you when health drops fast, and sends a report once a week." = "También te avisa si la salud baja muy rápido y te envía un informe semanal.";
 "When the battery stays at %@ or more for 5 minutes." = "Cuando la batería pasa 5 minutos a %@ o más.";
