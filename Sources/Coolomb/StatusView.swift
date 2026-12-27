@@ -13,9 +13,14 @@ struct StatusView: View {
             if let reading = model.reading { title(reading).padding(.horizontal, 6) }
             if let alert = model.latestAlert { AlertGroup(alert: alert, dismiss: model.dismissAlert) }
             if let message = model.errorMessage { ErrorText(message).padding(.horizontal, 6) }
+            if model.needsLessLoad { EnergyView(model: model.energy, rowLimit: 5) }
             ChargeLimitGroup(model: model, openBatterySettings: openBatterySettings)
             if let reading = model.reading {
-                details(reading)
+                // The longer list takes the place of figures that do not help cool the Mac.
+                if !model.needsLessLoad {
+                    details(reading)
+                    EnergyView(model: model.energy, rowLimit: 3)
+                }
                 HistoryView(history: model.history, settings: model.settings).grouped()
             }
             Divider().padding(.horizontal, 6)
@@ -24,6 +29,7 @@ struct StatusView: View {
         .padding(12)
         .frame(width: 344)
         .task { await model.refreshChargeLimit() }
+        .task { await model.followEnergy() }
     }
 
     private func title(_ reading: BatteryReading) -> some View {

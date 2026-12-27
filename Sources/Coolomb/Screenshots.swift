@@ -34,6 +34,7 @@ enum Screenshots {
                 let view = HistoryView(history: model.history, settings: model.settings, page: page)
                 try save(view.grouped().padding(12).frame(width: 344), "\(pageName)-\(name)", appearance, folder)
             }
+            try save(StatusView(model: .demo(alert: hot.last, energy: .demo().demoStages())), "quitting-\(name)", appearance, folder)
             try save(StatusView(model: .demo(isChargingToFull: true)), "full-charge-\(name)", appearance, folder)
             for reading in states {
                 try save(StatusView(model: .demo(reading: reading)), "\(reading.powerState)-\(name)", appearance, folder)
