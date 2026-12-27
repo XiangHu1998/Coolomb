@@ -27,7 +27,6 @@ struct EnergyView: View {
         }
         .grouped()
         .onHover { model.isPointerInside = $0 }
-        .onDisappear { model.isPointerInside = false }
     }
 
     private func note(_ text: LocalizedStringKey) -> some View {

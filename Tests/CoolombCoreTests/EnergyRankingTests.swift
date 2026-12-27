@@ -17,11 +17,16 @@ final class EnergyRankingTests: XCTestCase {
 
     func testTurnsEnergyIntoPower() {
         // 4 joules in 2 seconds is 2 watts, or 2,000 mWh in an hour.
-        XCTAssertEqual(snapshot(at: 12, 9).energy(since: snapshot(at: 10, 5)), [process(20, 2000, "/opt/tool")])
+        XCTAssertEqual(snapshot(at: 12, 9).energy(since: [snapshot(at: 10, 5)]), [process(20, 2000, "/opt/tool")])
     }
 
     func testANewProcessWithAnOldNumberIsNotCompared() {
-        XCTAssertEqual(snapshot(at: 12, 9, startedAt: 8).energy(since: snapshot(at: 10, 5)), [])
+        XCTAssertEqual(snapshot(at: 12, 9, startedAt: 8).energy(since: [snapshot(at: 10, 5)]), [])
+    }
+
+    func testAProcessThatStartedLaterCountsFromItsFirstSnapshot() {
+        let earlier = [EnergySnapshot(time: 0, processes: [:]), snapshot(at: 10, 5), snapshot(at: 11, 6)]
+        XCTAssertEqual(snapshot(at: 12, 9).energy(since: earlier), [process(20, 2000, "/opt/tool")])
     }
 
     func testAddsHelpersToTheirApp() {

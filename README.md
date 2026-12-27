@@ -38,7 +38,7 @@ The icons are original. The menu bar battery is drawn in `BatteryIcon.swift`; th
 | Fast drain | 25% an hour or more, measured over 15 minutes |
 | Low charge | 30% while on battery |
 | Highly charged for too long | Above 85% while plugged in, for 4 hours |
-| Warm and highly charged | 30°C while above 80%, for 30 minutes |
+| Warm and highly charged | 30°C while above 82%, for 30 minutes |
 | Fast ageing | 2 points lost in 30 days, or 5 points below what the cycle count suggests |
 
 You can change the temperature, drain, low charge and high charge alerts under Settings in the menu, and turn off the combined one. The health comparison is a rough guide that assumes 80% after 1,000 cycles. The ageing alert needs at least 7 days of records.
