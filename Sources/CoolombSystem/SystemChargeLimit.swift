@@ -44,10 +44,15 @@ public actor SystemChargeLimit {
     }
 
     /// Sets the limit, then reads it back: what the caller shows is what macOS holds.
-    public func set(_ limit: Int) throws -> ChargeLimitState {
+    /// Reads again for up to two seconds, in case the change takes a moment to show.
+    public func set(_ limit: Int) async throws -> ChargeLimitState {
         guard let client else { throw ChargeLimitError.unavailable }
         try client.setLimit(limit)
-        let state = try load()
+        var state = try load()
+        for _ in 0..<5 where state.current != limit {
+            try await Task.sleep(for: .milliseconds(400))
+            state = try load()
+        }
         guard state.current == limit else { throw ChargeLimitError.notKept(limit) }
         return state
     }
