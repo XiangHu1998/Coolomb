@@ -12,7 +12,7 @@ struct WearReportView: View {
                 time: report.warmTime, share: report.warmShare, color: Palette.warm
             )
             strain(
-                "Above \(DisplayFormat.percent(Double(WearReport.highChargePercent))) charge",
+                "Above \(DisplayFormat.percent(Double(WearReport.highChargeThreshold))) charge",
                 time: report.highChargeTime, share: report.highChargeShare, color: Palette.charge
             )
             VStack(alignment: .leading, spacing: 4) {

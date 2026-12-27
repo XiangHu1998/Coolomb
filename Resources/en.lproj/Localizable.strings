@@ -101,6 +101,6 @@
 "When the charge falls to %@ on battery." = "When the charge falls to %@ on battery.";
 "When the Mac stays plugged in above %@ for %@." = "When the Mac stays plugged in above %@ for %@.";
 "When charging reaches %@." = "When charging reaches %@.";
-"Per Hour" = "Per Hour";
+"CPU, Per Hour" = "CPU, Per Hour";
 "%@ mWh" = "%@ mWh";
-"Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes." = "Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes.";
+"Energy the CPU uses for each app in an hour at the current rate, averaged over up to 30 seconds. Graphics and the screen are not included, so games and video can use far more. macOS does not share figures for its protected processes." = "Energy the CPU uses for each app in an hour at the current rate, averaged over up to 30 seconds. Graphics and the screen are not included, so games and video can use far more. macOS does not share figures for its protected processes.";

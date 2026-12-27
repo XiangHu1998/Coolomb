@@ -12,8 +12,8 @@ struct EnergyView: View {
             HStack {
                 Text("Using Most Energy")
                 Spacer()
-                Text("Per Hour").font(.subheadline).foregroundStyle(.secondary)
-                    .help(Text("Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes."))
+                Text("CPU, Per Hour").font(.subheadline).foregroundStyle(.secondary)
+                    .help(Text("Energy the CPU uses for each app in an hour at the current rate, averaged over up to 30 seconds. Graphics and the screen are not included, so games and video can use far more. macOS does not share figures for its protected processes."))
             }
             if let consumers = model.consumers {
                 if consumers.isEmpty {

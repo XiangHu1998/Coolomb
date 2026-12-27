@@ -101,6 +101,6 @@
 "When the charge falls to %@ on battery." = "Cuando la carga baja al %@ sin el cargador.";
 "When the Mac stays plugged in above %@ for %@." = "Cuando el Mac sigue enchufado por encima del %@ durante %@.";
 "When charging reaches %@." = "Cuando la carga llega al %@.";
-"Per Hour" = "Por hora";
+"CPU, Per Hour" = "CPU, por hora";
 "%@ mWh" = "%@ mWh";
-"Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes." = "Energía que gastaría en una hora al ritmo actual, con la media de hasta 30 segundos. Solo mide el procesador: no incluye la pantalla, y macOS no da datos de sus procesos protegidos.";
+"Energy the CPU uses for each app in an hour at the current rate, averaged over up to 30 seconds. Graphics and the screen are not included, so games and video can use far more. macOS does not share figures for its protected processes." = "Energía que la CPU gasta en cada app en una hora al ritmo actual, con la media de hasta 30 segundos. No incluye los gráficos ni la pantalla, así que los juegos y el vídeo pueden gastar mucho más. macOS no da datos de sus procesos protegidos.";

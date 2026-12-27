@@ -84,7 +84,7 @@
 "Warm alert" = "溫度偏高提醒";
 "Heat alert" = "高溫提醒";
 "Warm and highly charged alert" = "高電量且偏熱提醒";
-"Fast drain alert" = "掉電過快提醒";
+"Fast drain alert" = "耗電過快提醒";
 "Low charge alert" = "低電量提醒";
 "High charge alert" = "高電量提醒";
 "Unplug alert" = "拔除電源提醒";
@@ -97,10 +97,10 @@
 "When the battery stays at %@ or more for 5 minutes." = "電池持續 5 分鐘達到或超過 %@ 時。";
 "When the battery stays at %@ or more for 1 minute." = "電池持續 1 分鐘達到或超過 %@ 時。";
 "When the battery is above %@ and at %@ or more for 30 minutes." = "電量高於 %@，且溫度持續 30 分鐘達到或超過 %@ 時。";
-"When the battery loses %@ or more an hour." = "每小時掉電達到或超過 %@ 時。";
+"When the battery loses %@ or more an hour." = "每小時耗電達到或超過 %@ 時。";
 "When the charge falls to %@ on battery." = "使用電池供電，電量降到 %@ 時。";
-"When the Mac stays plugged in above %@ for %@." = "一直接著電源，且電量高於 %@ 持續 %@時。";
+"When the Mac stays plugged in above %@ for %@." = "一直接著電源，且電量高於 %@ 滿 %@後。";
 "When charging reaches %@." = "充電到 %@ 時。";
-"Per Hour" = "每小時耗電";
+"CPU, Per Hour" = "CPU 每小時耗電";
 "%@ mWh" = "%@ mWh";
-"Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes." = "依目前速度，一小時會用掉的電量，取最近 30 秒內的平均值。只測量處理器的耗電，不含螢幕；macOS 也不提供受保護系統程序的資料。";
+"Energy the CPU uses for each app in an hour at the current rate, averaged over up to 30 seconds. Graphics and the screen are not included, so games and video can use far more. macOS does not share figures for its protected processes." = "按目前速度，CPU 一小時為每個 App 用掉的電量，取最近 30 秒內的平均值。不含顯示卡和螢幕，所以遊戲和影片的實際耗電可能高得多。macOS 也不提供受保護系統程序的資料。";
