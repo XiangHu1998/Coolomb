@@ -7,6 +7,8 @@ import SwiftUI
 struct StatusView: View {
     let model: BatteryModel
     @Environment(\.openSettings) private var openSettings
+    /// Closes the menu window, as choosing a command closes a menu.
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -28,8 +30,8 @@ struct StatusView: View {
         }
         .padding(12)
         .frame(width: 344)
-        .task { await model.refreshChargeLimit() }
-        .task { await model.followEnergy() }
+        .taskWhileVisible { await model.refreshChargeLimit() }
+        .taskWhileVisible { await model.followEnergy() }
     }
 
     private func title(_ reading: BatteryReading) -> some View {
@@ -83,6 +85,7 @@ struct StatusView: View {
                 CommandRow("Pause Alerts Until Tomorrow", action: model.snoozeUntilTomorrow)
             }
             CommandRow("Settings…") {
+                dismiss()
                 // A menu bar app is not active, so its window would open behind the others.
                 NSApp.activate(ignoringOtherApps: true)
                 openSettings()
@@ -92,6 +95,7 @@ struct StatusView: View {
     }
 
     private func openBatterySettings() {
+        dismiss()
         guard let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") else { return }
         NSWorkspace.shared.open(url)
     }
