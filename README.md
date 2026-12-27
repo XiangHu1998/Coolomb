@@ -58,7 +58,6 @@ Heat and long hours at full charge wear a lithium-ion battery out early. Coolomb
 ### Homebrew
 
 ```bash
-brew tap xianghu1998/coolomb https://github.com/XiangHu1998/Coolomb
 brew install --cask xianghu1998/coolomb/coolomb
 ```
 
@@ -119,7 +118,6 @@ open build/Coolomb.app
 | `Sources/PowerUIBridge` | Objective-C bridge to the private charge limit interface |
 | `Sources/Coolomb` | The SwiftUI app |
 | `Resources`, `design` | Translations, symbols and the app icon |
-| `Casks` | The Homebrew cask |
 
 `./scripts/render-screenshots.sh` draws every view with sample data, in each language, into `build/screenshots`. `./scripts/build-dmg.sh` builds the DMG.
 
@@ -128,7 +126,7 @@ open build/Coolomb.app
 1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`, and merge that to `main`.
 2. Tag that commit with the same version, such as `v0.2.0`, and push the tag.
 
-GitHub Actions then runs the tests, publishes the DMG and updates the Homebrew cask.
+GitHub Actions then runs the tests and publishes the DMG. The [Homebrew tap](https://github.com/XiangHu1998/homebrew-coolomb) picks up the new release within about an hour.
 
 ## Feedback
 

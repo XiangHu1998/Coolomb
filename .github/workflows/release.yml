@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   package:
     runs-on: macos-26
@@ -37,17 +41,14 @@ jobs:
 
       - name: Install with Homebrew
         run: |
-          version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
-          dmg=$PWD/build/Coolomb-$version.dmg
-          brew tap-new --no-git coolomb/test
-          tap=$(brew --repository coolomb/test)
-          scripts/update-cask.sh "$version" "$dmg"
-          mkdir -p "$tap/Casks"
-          sed "s|^  url .*|  url \"file://$dmg\"|" Casks/coolomb.rb > "$tap/Casks/coolomb.rb"
-          brew style Casks/coolomb.rb
-          brew install --cask coolomb/test/coolomb
+          dmg=$(echo "$PWD"/build/Coolomb-*.dmg)
+          sha256=$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
+          brew tap xianghu1998/coolomb
+          sed -i '' -e "s|^  url .*|  url \"file://$dmg\"|" -e "s|^  sha256 .*|  sha256 \"$sha256\"|" \
+            "$(brew --repository xianghu1998/coolomb)/Casks/coolomb.rb"
+          brew install --cask xianghu1998/coolomb/coolomb
           codesign --verify --deep --strict /Applications/Coolomb.app
-          brew uninstall --cask coolomb/test/coolomb
+          brew uninstall --cask coolomb
           test ! -e /Applications/Coolomb.app
 
       - uses: actions/upload-artifact@v6
@@ -59,28 +60,16 @@ jobs:
   publish:
     if: github.ref_type == 'tag'
     needs: package
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: main
-
       - uses: actions/download-artifact@v7
         with:
           name: dmg
           path: build
 
       - run: gh release create "$GITHUB_REF_NAME" build/Coolomb-*.dmg --verify-tag --generate-notes
-
-      - name: Point the cask at the new release
-        run: |
-          version=${GITHUB_REF_NAME#v}
-          scripts/update-cask.sh "$version" "build/Coolomb-$version.dmg"
-          git config user.name XiangHu1998
-          git config user.email 313938089+XiangHu1998@users.noreply.github.com
-          git commit -m "chore: point the cask at $version" Casks/coolomb.rb
-          git push
