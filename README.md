@@ -6,7 +6,7 @@ A macOS menu bar app that helps you slow down battery ageing.
 - Changes the charge limit built into macOS, without opening System Settings
 - Warns you when the battery runs hot, drains fast or loses health too quickly
 - Reminds you when the charge is low, or when it has stayed high on the charger for hours
-- Lists the five apps and processes that use the most energy, in mWh per hour, first in the window when the battery is hot, and quits them with one click. The figures cover the processor, not the screen, and leave out processes macOS keeps private
+- Lists the five apps and processes that use the most energy, in mWh per hour, first in the window when the battery is hot, and quits them with one click. The figures cover the CPU, not graphics or the screen, and leave out processes macOS keeps private
 - Charges to full once before a day out, then brings your limit back
 - Sums up each week: how long the battery was warm or highly charged, and which mattered more
 - Charts temperature, charge and health. Everything stays on your Mac
