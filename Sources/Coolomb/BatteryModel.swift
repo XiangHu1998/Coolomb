@@ -72,9 +72,9 @@ final class BatteryModel {
         store: FileHistoryStore,
         notifier: AlertNotifier,
         defaults: UserDefaults = .standard,
-        energy: EnergyModel = EnergyModel()
+        energy: EnergyModel? = nil
     ) {
-        self.energy = energy
+        self.energy = energy ?? EnergyModel()
         let settings = Self.saved(AlertSettings.self, forKey: Self.settingsKey, in: defaults) ?? AlertSettings()
         let memory = Self.saved(AlertMemory.self, forKey: Self.memoryKey, in: defaults) ?? AlertMemory()
         self.settings = settings
@@ -278,13 +278,13 @@ final class BatteryModel {
 
     #if DEBUG
     /// Made-up data for screenshots. Reads nothing from the battery and saves nothing.
-    static func demo(alert: BatteryAlert? = nil, reading: BatteryReading? = nil, isChargingToFull: Bool = false, energy: EnergyModel = .demo()) -> BatteryModel {
+    static func demo(alert: BatteryAlert? = nil, reading: BatteryReading? = nil, isChargingToFull: Bool = false, energy: EnergyModel? = nil) -> BatteryModel {
         let model = BatteryModel(
             reader: IOKitBatteryReader(),
             store: FileHistoryStore(file: .temporaryDirectory.appending(path: "unused.json")),
             notifier: AlertNotifier(),
             defaults: UserDefaults(suiteName: "coolomb-demo-\(UUID().uuidString)") ?? UserDefaults(),
-            energy: energy
+            energy: energy ?? .demo()
         )
         let readings = DemoData.readings(endingAt: Date())
         for reading in readings {
