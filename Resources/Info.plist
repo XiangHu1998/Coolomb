@@ -11,6 +11,7 @@
         <string>es</string>
     </array>
     <key>CFBundleExecutable</key><string>Coolomb</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleIdentifier</key><string>io.github.xianghu1998.coolomb</string>
     <key>CFBundleName</key><string>Coolomb</string>
     <key>CFBundlePackageType</key><string>APPL</string>
