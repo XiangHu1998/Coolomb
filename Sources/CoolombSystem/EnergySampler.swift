@@ -8,8 +8,9 @@ public enum EnergySampler {
 
     public static func consumers() async -> [EnergyConsumer] {
         await Task.detached(priority: .utility) {
-            guard let output = try? runTop() else { return [] }
-            let processes = ProcessEnergy.parse(topOutput: output).map { process in
+            guard let (output, topPID) = try? runTop() else { return [] }
+            // Without top itself, which runs only for this measurement.
+            let processes = ProcessEnergy.parse(topOutput: output).filter { $0.pid != topPID }.map { process in
                 var process = process
                 process.path = RunningProcess.path(of: process.pid)
                 return process
@@ -18,7 +19,7 @@ public enum EnergySampler {
         }.value
     }
 
-    private static func runTop() throws -> String {
+    private static func runTop() throws -> (output: String, pid: Int32) {
         let top = Process()
         let output = Pipe()
         top.executableURL = URL(fileURLWithPath: "/usr/bin/top")
@@ -32,7 +33,7 @@ public enum EnergySampler {
         defer { deadline.cancel() }
         let data = try output.fileHandleForReading.readToEnd() ?? Data()
         top.waitUntilExit()
-        return String(decoding: data, as: UTF8.self)
+        return (String(decoding: data, as: UTF8.self), top.processIdentifier)
     }
 }
 
