@@ -137,3 +137,7 @@ Report a bug or suggest a feature in [Issues](https://github.com/XiangHu1998/Coo
 ## Credits
 
 Created and maintained by [Xiang](https://github.com/XiangHu1998), and developed together with [Claude](https://claude.com/claude-code) by Anthropic. The icons are original.
+
+## License
+
+Released under the [MIT License](LICENSE).
