@@ -12,6 +12,8 @@ public struct AlertMemory: Equatable, Codable, Sendable {
 public struct AlertMonitor {
     private var rules: [any AlertRule]
     public private(set) var memory: AlertMemory
+    /// What held at the last reading, delivered or not.
+    public private(set) var active: Set<BatteryAlert.Kind> = []
 
     public init(rules: [any AlertRule], memory: AlertMemory = AlertMemory()) {
         self.rules = rules
@@ -42,6 +44,7 @@ public struct AlertMonitor {
             }
         }
         alerts += others
+        active = Set(alerts.map(\.kind))
         if alerts.contains(where: { $0.kind == .overheated }) {
             alerts.removeAll { $0.kind == .warm }
         }

@@ -27,7 +27,7 @@ struct CoolombApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView(model: model)
+            AlertsView(model: model)
         }
     }
 }

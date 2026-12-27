@@ -7,15 +7,22 @@ import SwiftUI
 struct StatusView: View {
     let model: BatteryModel
     @Environment(\.openSettings) private var openSettings
+    /// Closes the menu window, as choosing a command closes a menu.
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let reading = model.reading { title(reading).padding(.horizontal, 6) }
             if let alert = model.latestAlert { AlertGroup(alert: alert, dismiss: model.dismissAlert) }
             if let message = model.errorMessage { ErrorText(message).padding(.horizontal, 6) }
+            if model.needsLessLoad { EnergyView(model: model.energy) }
             ChargeLimitGroup(model: model, openBatterySettings: openBatterySettings)
             if let reading = model.reading {
-                details(reading)
+                // The list has moved up, in place of figures that do not help cool the Mac.
+                if !model.needsLessLoad {
+                    details(reading)
+                    EnergyView(model: model.energy)
+                }
                 HistoryView(history: model.history, settings: model.settings).grouped()
             }
             Divider().padding(.horizontal, 6)
@@ -23,7 +30,8 @@ struct StatusView: View {
         }
         .padding(12)
         .frame(width: 344)
-        .task { await model.refreshChargeLimit() }
+        .taskWhileVisible { await model.refreshChargeLimit() }
+        .taskWhileVisible { await model.followEnergy() }
     }
 
     private func title(_ reading: BatteryReading) -> some View {
@@ -76,8 +84,8 @@ struct StatusView: View {
             } else {
                 CommandRow("Pause Alerts Until Tomorrow", action: model.snoozeUntilTomorrow)
             }
-            CommandRow("Battery Settings…", action: openBatterySettings)
-            CommandRow("Coolomb Settings…") {
+            CommandRow("Settings…") {
+                dismiss()
                 // A menu bar app is not active, so its window would open behind the others.
                 NSApp.activate(ignoringOtherApps: true)
                 openSettings()
@@ -87,6 +95,7 @@ struct StatusView: View {
     }
 
     private func openBatterySettings() {
+        dismiss()
         guard let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") else { return }
         NSWorkspace.shared.open(url)
     }
@@ -230,8 +239,8 @@ private struct AlertGroup: View {
     let dismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(color)
+        HStack(alignment: .top, spacing: 8) {
+            GlyphView(glyph: Glyph(alert.kind), size: 20).foregroundStyle(color)
             VStack(alignment: .leading, spacing: 2) {
                 Text(alert.title).fontWeight(.semibold)
                 Text(alert.message)
