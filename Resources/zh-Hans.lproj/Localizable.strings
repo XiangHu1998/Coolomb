@@ -99,8 +99,8 @@
 "When the battery is above %@ and at %@ or more for 30 minutes." = "电量高于 %@，且温度持续 30 分钟达到或超过 %@ 时。";
 "When the battery loses %@ or more an hour." = "每小时掉电达到或超过 %@ 时。";
 "When the charge falls to %@ on battery." = "使用电池供电，电量降到 %@ 时。";
-"When the Mac stays plugged in above %@ for %@." = "一直接着电源，且电量高于 %@ 持续 %@时。";
+"When the Mac stays plugged in above %@ for %@." = "一直接着电源，且电量高于 %@ 满 %@后。";
 "When charging reaches %@." = "充电到 %@ 时。";
-"Per Hour" = "每小时耗电";
+"CPU, Per Hour" = "CPU 每小时耗电";
 "%@ mWh" = "%@ mWh";
-"Energy used in an hour at the current rate, averaged over up to 30 seconds. Measured for the processor only: the screen is not included, and macOS does not share figures for its protected processes." = "按当前速度，一小时会用掉的电量，取最近 30 秒内的平均值。只测量处理器的耗电，不含屏幕；macOS 也不提供受保护系统进程的数据。";
+"Energy the CPU uses for each app in an hour at the current rate, averaged over up to 30 seconds. Graphics and the screen are not included, so games and video can use far more. macOS does not share figures for its protected processes." = "按当前速度，CPU 一小时为每个应用用掉的电量，取最近 30 秒内的平均值。不含显卡和屏幕，所以游戏和视频的实际耗电可能高得多。macOS 也不提供受保护系统进程的数据。";

@@ -22,7 +22,7 @@ struct AlertsView: View {
                 Toggle(isOn: $model.settings.warnsAboutHeatAtHighCharge) {
                     AlertLabel(
                         "Warm and highly charged alert",
-                        "When the battery is above \(percent(WearReport.highChargePercent)) and at \(celsius(WearReport.warmCelsius)) or more for 30 minutes.",
+                        "When the battery is above \(percent(WearReport.highChargeThreshold)) and at \(celsius(WearReport.warmCelsius)) or more for 30 minutes.",
                         .warmCharged, .orange
                     )
                 }
@@ -36,6 +36,7 @@ struct AlertsView: View {
                         Text("Coolomb sends you a notification when any of these happens.")
                             .font(.body)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("Temperature alerts")
                 }
@@ -60,8 +61,12 @@ struct AlertsView: View {
                 Text("Charge alerts")
             } footer: {
                 Text("Coolomb also alerts you when health drops fast, and sends a report once a week.")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // In line with the section titles.
+                    .padding(.horizontal, 10)
             }
             Section("General") {
                 Toggle(isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin)) {
