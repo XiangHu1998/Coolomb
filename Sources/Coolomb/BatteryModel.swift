@@ -10,6 +10,8 @@ final class BatteryModel {
     /// macOS refreshes these values about once a minute.
     private static let interval: Duration = .seconds(60)
     private static let systemHealthLifetime: TimeInterval = 12 * 3600
+    /// Less than this did not warm the battery: something the list cannot see did, such as the graphics chip.
+    private static let worthNamingMilliwatts = 500.0
     private static let settingsKey = "alertSettings"
     private static let memoryKey = "alertMemory"
     private static let fullChargeKey = "fullChargeOnce"
@@ -43,15 +45,18 @@ final class BatteryModel {
         }
     }
 
+    let energy: EnergyModel
+
     @ObservationIgnored private let reader: any BatteryReader
     @ObservationIgnored private let store: FileHistoryStore
     @ObservationIgnored private let notifier: AlertNotifier
     @ObservationIgnored private let systemChargeLimit = SystemChargeLimit()
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var monitor: AlertMonitor
+    @ObservationIgnored private var latestAlertHeldAt = Date.distantPast
     @ObservationIgnored private var systemHealthLoadedAt: Date?
     @ObservationIgnored private var canSaveHistory = false
-    @ObservationIgnored private var readsChargeLimit = true
+    @ObservationIgnored private var readsSystem = true
     @ObservationIgnored private var powerSourceObserver: PowerSourceObserver?
     @ObservationIgnored private var followUp: Task<Void, Never>?
 
@@ -69,8 +74,10 @@ final class BatteryModel {
         reader: any BatteryReader,
         store: FileHistoryStore,
         notifier: AlertNotifier,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        energy: EnergyModel? = nil
     ) {
+        self.energy = energy ?? EnergyModel()
         let settings = Self.saved(AlertSettings.self, forKey: Self.settingsKey, in: defaults) ?? AlertSettings()
         let memory = Self.saved(AlertMemory.self, forKey: Self.memoryKey, in: defaults) ?? AlertMemory()
         self.settings = settings
@@ -106,6 +113,16 @@ final class BatteryModel {
             if temperature >= settings.warmCelsius { return .warm }
         }
         return latestAlert == nil ? .normal : .alert
+    }
+
+    /// Hot or draining fast: ending something hungry is what helps.
+    var needsLessLoad: Bool {
+        menuBarState == .warm || menuBarState == .overheated || latestAlert?.kind.isEasedByLessLoad == true
+    }
+
+    func followEnergy() async {
+        guard readsSystem else { return }
+        await energy.follow()
     }
 
     func snoozeUntilTomorrow() {
@@ -171,7 +188,7 @@ final class BatteryModel {
 
     /// The limit can also change in System Settings, so it is read again whenever the window opens.
     func refreshChargeLimit() async {
-        guard readsChargeLimit, !isChangingChargeLimit, let state = try? await systemChargeLimit.load(), !isChangingChargeLimit else { return }
+        guard readsSystem, !isChangingChargeLimit, let state = try? await systemChargeLimit.load(), !isChangingChargeLimit else { return }
         chargeLimit = state
         if state.current != ChargeLimitState.noLimit { fullCharge = nil }
     }
@@ -219,6 +236,9 @@ final class BatteryModel {
                 try store.save(history)
             }
             followFullCharge(reading)
+            if latestAlert?.kind.isResolved(by: reading, lastHeldAt: latestAlertHeldAt, settings: settings) == true {
+                latestAlert = nil
+            }
             let others = [
                 HealthTrend(records: history.healthRecords).alert,
                 WearReport(samples: history.samples, endingAt: reading.date)?.summary
@@ -232,8 +252,9 @@ final class BatteryModel {
             for alert in alerts {
                 // The weekly report is news, not a warning: it has its own page in the window.
                 if alert.kind != .weeklyReport { latestAlert = alert }
-                notifier.deliver(alert)
+                deliver(alert)
             }
+            if let latestAlert, monitor.active.contains(latestAlert.kind) { latestAlertHeldAt = reading.date }
             if !alerts.isEmpty {
                 save(monitor.memory, forKey: Self.memoryKey)
             }
@@ -241,6 +262,19 @@ final class BatteryModel {
             errorMessage = error.localizedDescription
         }
         refreshSystemHealth()
+    }
+
+    /// Names the hungriest apps in the notification when ending them would help.
+    private func deliver(_ alert: BatteryAlert) {
+        guard alert.kind.isEasedByLessLoad else { return notifier.deliver(alert) }
+        Task {
+            let names = await EnergySampler.measureOnce()
+                .filter { $0.milliwatts >= Self.worthNamingMilliwatts }
+                .prefix(3).map(\.name)
+            guard !names.isEmpty else { return notifier.deliver(alert) }
+            let hungriest = String(localized: "Using most energy: \(names.formatted(.list(type: .and)))")
+            notifier.deliver(BatteryAlert(kind: alert.kind, title: alert.title, message: "\(alert.message)\n\(hungriest)"))
+        }
     }
 
     private func refreshSystemHealth() {
@@ -253,12 +287,13 @@ final class BatteryModel {
 
     #if DEBUG
     /// Made-up data for screenshots. Reads nothing from the battery and saves nothing.
-    static func demo(alert: BatteryAlert? = nil, reading: BatteryReading? = nil, isChargingToFull: Bool = false) -> BatteryModel {
+    static func demo(alert: BatteryAlert? = nil, reading: BatteryReading? = nil, isChargingToFull: Bool = false, energy: EnergyModel? = nil) -> BatteryModel {
         let model = BatteryModel(
             reader: IOKitBatteryReader(),
             store: FileHistoryStore(file: .temporaryDirectory.appending(path: "unused.json")),
             notifier: AlertNotifier(),
-            defaults: UserDefaults(suiteName: "coolomb-demo-\(UUID().uuidString)") ?? UserDefaults()
+            defaults: UserDefaults(suiteName: "coolomb-demo-\(UUID().uuidString)") ?? UserDefaults(),
+            energy: energy ?? .demo()
         )
         let readings = DemoData.readings(endingAt: Date())
         for reading in readings {
@@ -267,10 +302,19 @@ final class BatteryModel {
         model.reading = reading ?? readings.last
         model.systemHealth = SystemHealthReport(maximumCapacityPercent: 91, condition: "Good")
         model.latestAlert = alert
-        model.readsChargeLimit = false
+        model.readsSystem = false
         model.chargeLimit = ChargeLimitState(options: [80, 85, 90, 95, 100], current: isChargingToFull ? 100 : 80)
         model.fullCharge = isChargingToFull ? FullChargeOnce(previousLimit: 80, startedAt: Date()) : nil
         return model
     }
     #endif
+}
+
+private extension BatteryAlert.Kind {
+    var isEasedByLessLoad: Bool {
+        switch self {
+        case .warm, .overheated, .fastDrain, .highChargeHeat: true
+        case .fastAging, .lowCharge, .chargedEnough, .fullForTooLong, .weeklyReport: false
+        }
+    }
 }
